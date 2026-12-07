@@ -991,6 +991,25 @@ function redirect_resolve_jump_url($jump_url)
     return sanitize_redirect_url($jump_url);
 }
 
+function neutralize_cms_tags($string)
+{
+    if (! $string || ! is_string($string)) {
+        return $string;
+    }
+    while (preg_match('/pboot:(\w+)/i', $string)) {
+        $string = preg_replace_callback('/pboot:(\w+)/i', function ($m) {
+            return 'pboot@' . strtolower($m[1]);
+        }, $string);
+    }
+    $string = preg_replace_r('/\{php\}/i', '{@php}', $string);
+    $string = preg_replace_r('/\{\/php\}/i', '{/@php}', $string);
+    $string = preg_replace_r('/\[fun\s*=/i', '[fun@=', $string);
+    $string = preg_replace_r('/\{fun\s*=/i', '{fun@=', $string);
+    $string = preg_replace_r('/GET\[/i', 'GET@[', $string);
+    $string = preg_replace_r('/POST\[/i', 'POST@[', $string);
+    return $string;
+}
+
 // 获取转义数据，支持字符串、数组、对象
 function escape_string($string)
 {

@@ -13,7 +13,8 @@ body::before {
 	left: 0;
 	z-index: -1;
 	pointer-events: none;
-	background: url(../images/bg.svg) no-repeat center / cover;
+	/* 自定义登录背景时，用自己的 WebP 图片覆盖 ../images/bg.webp，然后强制刷新登录页。 */
+	background: url(../images/bg.webp) no-repeat center / cover;
 }
 .user-login {
 	position: relative;

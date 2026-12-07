@@ -47,5 +47,5 @@ php tests/unit/ValidateIfConditionTest.php
 - Issue #283 — 编译文件、页面缓存与配置缓存原子写入，冷启动补注入配置缓存（`WriteFileAtomicTest` / `RuntimeCacheAtomicWriteContractTest`）
 - Issue #298 — 清理冗余图片收集正文任意上传文件、附件与内容扩展字段引用（`ImageExtRefCollectTest`）
 - Issue #330 — AI 端点统一解析、草稿测试与旧 Key 保护、保存前校验不部分入库、OpenAI 兼容服务商（`AiEndpointResolveTest` / `AiRequestBehaviorTest` / `AiConfigSaveValidationTest` / `node tests/ai-config-page.test.js`）
-- Issue #371 — 后台登录页背景改为脚本生成的矢量图 `bg.svg`，重新生成：`php tests/scripts/build_login_bg_svg.php`（`LoginBgSvgTest`）
+- Issue #371、#380 — 后台登录背景使用 4K 无损 WebP（`LoginBgTest`），SVG 源图由脚本生成，不进发布包。维护默认图时，在仓库根目录运行 `php tests/scripts/build_login_bg_svg.php /tmp/bg.svg` 生成源图，按 3840 × 2160 导出为 PNG，再用 `cwebp -lossless bg.png -o apps/admin/view/default/images/bg.webp` 编码。站长更换背景的说明见 `apps/admin/view/default/css/login.css` 中 `background` 上方的注释。
 

@@ -139,7 +139,7 @@ class MemberController extends HomeBaseController
             
             $ucode = get_auto_code($this->model->getLastUcode(), 1);
             $username = post('username'); // 接受用户名、邮箱、手机三种方式
-            $nickname = post('nickname');
+            $nickname = neutralize_cms_tags(post('nickname'));
             $password = post('password');
             $rpassword = post('rpassword');
             
@@ -227,7 +227,7 @@ class MemberController extends HomeBaseController
                     if (is_array($field_data)) { // 如果是多选等情况时转换
                         $field_data = implode(',', $field_data);
                     }
-                    $field_data = preg_replace_r('pboot:if', '', $field_data);
+                    $field_data = neutralize_cms_tags($field_data);
                     if ($value->required && ! $field_data) {
                         alert_back($value->description . '不能为空！');
                     } else {
@@ -351,13 +351,13 @@ class MemberController extends HomeBaseController
         
         // 执行资料修改
         if ($_POST && session('pboot_uid')) {
-            $nickname = post('nickname');
+            $nickname = neutralize_cms_tags(post('nickname'));
             $useremail = post('useremail');
             $usermobile = post('usermobile');
             $opassword = post('opassword');
             $password = post('password');
             $rpassword = post('rpassword');
-            $headpic = str_replace(SITE_DIR, '', post('headpic'));
+            $headpic = neutralize_cms_tags(str_replace(SITE_DIR, '', post('headpic')));
             
             if (! $opassword) {
                 alert_back('请输入当前密码！');
@@ -409,7 +409,7 @@ class MemberController extends HomeBaseController
                     if (is_array($field_data)) { // 如果是多选等情况时转换
                         $field_data = implode(',', $field_data);
                     }
-                    $field_data = preg_replace_r('pboot:if', '', $field_data);
+                    $field_data = neutralize_cms_tags($field_data);
                     if ($value->required && ! $field_data) {
                         alert_back($value->description . '不能为空！');
                     } else {

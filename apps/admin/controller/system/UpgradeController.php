@@ -240,7 +240,7 @@ class UpgradeController extends Controller
                 }
                 
                 // 定义执行下载的类型
-                $types = '.zip|.rar|.doc|.docx|.ppt|.pptx|.xls|.xlsx|.chm|.ttf|.otf|';
+                $types = '.zip|.rar|.doc|.docx|.ppt|.pptx|.xls|.xlsx|.chm|';
                 $pathinfo = explode(".", basename($path));
                 $ext = end($pathinfo); // 获取扩展
                 if (preg_match('/\.' . $ext . '\|/i', $types)) {

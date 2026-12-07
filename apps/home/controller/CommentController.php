@@ -68,7 +68,7 @@ class CommentController extends HomeBaseController
                 alert_back('文章ID未能正常获取，请使用POST或URL参数传递！');
             }
             
-            $comment = post('comment');
+            $comment = neutralize_cms_tags(post('comment'));
             
             $data = array(
                 'pid' => request('pid', 'int') ?: 0,

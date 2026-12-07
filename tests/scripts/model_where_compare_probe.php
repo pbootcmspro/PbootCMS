@@ -12,7 +12,11 @@ declare(strict_types=1);
  */
 
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED & ~E_STRICT);
+$errorLevel = E_ALL & ~E_DEPRECATED;
+if (defined('E_STRICT') && PHP_VERSION_ID < 80400) {
+    $errorLevel = $errorLevel & ~E_STRICT;
+}
+error_reporting($errorLevel);
 
 $mode = isset($argv[1]) ? (string) $argv[1] : '';
 if ($mode === '') {

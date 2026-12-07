@@ -1,10 +1,10 @@
 <?php
 return array(
     // 应用版本
-    'app_version' => '3.2.35',
+    'app_version' => '3.2.36',
 
     // 发布时间
-    'release_time' => '20261124',
+    'release_time' => '20261207',
 
     // 修订版本
     'revise_version' => '1'

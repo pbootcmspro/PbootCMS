@@ -357,14 +357,19 @@ class ParserController extends Controller
         return $content;
     }
 
+    protected function getMemberUser()
+    {
+        $model = new MemberModel();
+        return $model->getUser();
+    }
+
     // 会员标签解析
     private function parserMemberLabel($content)
     {
         $pattern = '/\{user:([\w]+)(\s+[^}]+)?\}/';
         if (preg_match_all($pattern, $content, $matches)) {
             $count = count($matches[0]);
-            $model = new MemberModel();
-            $data = $model->getUser();
+            $data = $this->getMemberUser();
             for ($i = 0; $i < $count; $i++) {
                 // 无数据直接替换并跳过
                 if (!$data) {
@@ -390,13 +395,14 @@ class ParserController extends Controller
                         break;
                     case 'headpic':
                         if ($data->headpic) {
-                            $content = str_replace($matches[0][$i], $this->parserAssetUrl($data->headpic, $params), $content);
+                            $content = str_replace($matches[0][$i], $this->parserAssetUrl($data->headpic, $params, true), $content);
                         } else {
                             $content = str_replace($matches[0][$i], SITE_DIR . '/apps/admin/view/default/images/logo.png', $content);
                         }
+                        break;
                     default:
                         if (isset($data->{$matches[1][$i]})) {
-                            $content = str_replace($matches[0][$i], $this->adjustLabelData($params, $data->{$matches[1][$i]}), $content);
+                            $content = str_replace($matches[0][$i], $this->adjustLabelData($params, $data->{$matches[1][$i]}, $matches[1][$i], true), $content);
                         } else {
                             $content = str_replace($matches[0][$i], '', $content);
                         }
@@ -2165,21 +2171,21 @@ class ParserController extends Controller
                                 break;
                             case 'headpic':
                                 if ($value->headpic) {
-                                        $one_html = str_replace($matches2[0][$j], $this->parserAssetUrl($value->headpic, $params), $one_html);
+                                        $one_html = str_replace($matches2[0][$j], $this->parserAssetUrl($value->headpic, $params, true), $one_html);
                                 } else {
                                     $one_html = str_replace($matches2[0][$j], SITE_DIR . '/apps/admin/view/default/images/logo.png', $one_html);
                                 }
                                 break;
                             case 'nickname':
                                 if ($value->nickname) {
-                                    $one_html = str_replace($matches2[0][$j], $this->adjustLabelData($params, $value->nickname), $one_html);
+                                    $one_html = str_replace($matches2[0][$j], $this->adjustLabelData($params, $value->nickname, $matches2[1][$j], true), $one_html);
                                 } elseif (!$value->username) {
-                                    $one_html = str_replace($matches2[0][$j], $this->adjustLabelData($params, "匿名用户"), $one_html);
+                                    $one_html = str_replace($matches2[0][$j], $this->adjustLabelData($params, "匿名用户", $matches2[1][$j], true), $one_html);
                                 }
                                 break;
                             default:
                                 if (isset($value->{$matches2[1][$j]})) {
-                                    $one_html = str_replace($matches2[0][$j], $this->adjustLabelData($params, $value->{$matches2[1][$j]}), $one_html);
+                                    $one_html = str_replace($matches2[0][$j], $this->adjustLabelData($params, $value->{$matches2[1][$j]}, $matches2[1][$j], true), $one_html);
                                 } else {
                                     $one_html = str_replace($matches2[0][$j], '', $one_html);
                                 }
@@ -2276,11 +2282,11 @@ class ParserController extends Controller
                                 $one_html = str_replace($matches2[0][$j], $this->adjustLabelData($params, $key), $one_html);
                                 break;
                             case 'date':
-                                $one_html = str_replace($matches2[0][$j], $this->adjustLabelData($params, $value->create_time), $one_html);
+                                $one_html = str_replace($matches2[0][$j], $this->adjustLabelData($params, $value->create_time, null, true), $one_html);
                                 break;
                             default:
                                 if (isset($value->{$matches2[1][$j]})) {
-                                    $one_html = str_replace($matches2[0][$j], $this->adjustLabelData($params, $value->{$matches2[1][$j]}), $one_html);
+                                    $one_html = str_replace($matches2[0][$j], $this->adjustLabelData($params, $value->{$matches2[1][$j]}, $matches2[1][$j], true), $one_html);
                                 } else {
                                     $one_html = str_replace($matches2[0][$j], '', $one_html);
                                 }
@@ -2540,14 +2546,14 @@ class ParserController extends Controller
                 break;
             case 'headpic':
                 if ($data->headpic) {
-                    $content = str_replace($search, $this->parserAssetUrl($data->headpic, $params), $content);
+                    $content = str_replace($search, $this->parserAssetUrl($data->headpic, $params, true), $content);
                 } else {
                     $content = str_replace($search, SITE_DIR . '/apps/admin/view/default/images/logo.png', $content);
                 }
                 break;
             case 'pheadpic':
                 if ($data->pheadpic) {
-                    $content = str_replace($search, $this->parserAssetUrl($data->pheadpic, $params), $content);
+                    $content = str_replace($search, $this->parserAssetUrl($data->pheadpic, $params, true), $content);
                 } else {
                     $content = str_replace($search, SITE_DIR . '/apps/admin/view/default/images/logo.png', $content);
                 }
@@ -2562,25 +2568,25 @@ class ParserController extends Controller
                 break;
             case 'nickname':
                 if ($data->nickname) {
-                    $content = str_replace($search, $this->adjustLabelData($params, $data->nickname), $content);
+                    $content = str_replace($search, $this->adjustLabelData($params, $data->nickname, $label, true), $content);
                 } elseif ($data->username) {
-                    $content = str_replace($search, $this->adjustLabelData($params, "匿名"), $content);
+                    $content = str_replace($search, $this->adjustLabelData($params, "匿名", $label, true), $content);
                 } else {
-                    $content = str_replace($search, $this->adjustLabelData($params, "游客"), $content);
+                    $content = str_replace($search, $this->adjustLabelData($params, "游客", $label, true), $content);
                 }
                 break;
             case 'pnickname':
                 if ($data->pnickname) {
-                    $content = str_replace($search, $this->adjustLabelData($params, $data->pnickname), $content);
+                    $content = str_replace($search, $this->adjustLabelData($params, $data->pnickname, $label, true), $content);
                 } elseif ($data->pusername) {
-                    $content = str_replace($search, $this->adjustLabelData($params, "匿名"), $content);
+                    $content = str_replace($search, $this->adjustLabelData($params, "匿名", $label, true), $content);
                 } else {
-                    $content = str_replace($search, $this->adjustLabelData($params, "游客"), $content);
+                    $content = str_replace($search, $this->adjustLabelData($params, "游客", $label, true), $content);
                 }
                 break;
             default:
                 if (isset($data->{$label})) {
-                    $content = str_replace($search, $this->adjustLabelData($params, $data->{$label}), $content);
+                    $content = str_replace($search, $this->adjustLabelData($params, $data->{$label}, $label, true), $content);
                 } else {
                     $content = str_replace($search, '', $content);
                 }
@@ -3106,6 +3112,7 @@ class ParserController extends Controller
     public function parserLoopLabel($content)
     {
         $pattern = '/\{pboot:loop(\s+[^}]+)?\}([\s\S]*?)\{\/pboot:loop\}/';
+        $maxLoop = 10000;
         if (preg_match_all($pattern, $content, $matches)) {
             $count = count($matches[0]);
             for ($i = 0; $i < $count; $i++) {
@@ -3128,6 +3135,12 @@ class ParserController extends Controller
                             $end = $value;
                             break;
                     }
+                }
+
+                $start = (int) $start;
+                $end = (int) $end;
+                if (($end - $start + 1) > $maxLoop) {
+                    $end = $start + $maxLoop - 1;
                 }
 
                 $out_html = '';
@@ -3254,15 +3267,19 @@ class ParserController extends Controller
     }
 
     // 将站内资源相对路径转为前台 URL（含 CDN 前缀；缩放仍走本地文件）
-    protected function parserAssetUrl($path, $params = array())
+    protected function parserAssetUrl($path, $params = array(), $savelabel = false)
     {
         if (! $path) {
             return '';
         }
         $cutParams = array_intersect_key($params, array_flip(array('substr', 'len', 'lencn', 'more')));
         if (isset($cutParams['substr']) || isset($cutParams['len']) || isset($cutParams['lencn'])) {
-            $url = $this->parserAssetUrl($path, array_diff_key($params, $cutParams));
-            return $this->adjustLabelData($cutParams, $url);
+            $url = $this->parserAssetUrl($path, array_diff_key($params, $cutParams), false);
+            $url = $this->adjustLabelData($cutParams, $url);
+            if ($savelabel) {
+                return $this->adjustLabelData(array(), $url, null, true);
+            }
+            return $url;
         }
         // 统一为不含 SITE_DIR 的站点相对路径，避免二级目录下与 ROOT_PATH 重复拼接
         // http(s)：CDN 地址可经 upload_local_path 还原为本地相对路径再缩放
@@ -3271,19 +3288,26 @@ class ParserController extends Controller
         } else {
             $localPath = upload_local_path($path);
             if ($localPath === null) {
-                return $this->adjustLabelData($params, $path);
+                $processed = $this->adjustLabelData($params, $path);
+            } else {
+                $processed = $this->adjustLabelData($params, $localPath);
             }
-            $processed = $this->adjustLabelData($params, $localPath);
         }
         // 缩放后可能变为 /runtime/image/...，外链早退也需补 SITE_DIR / 公网 URL
         if (preg_match('#^https?://#i', $processed)) {
-            return $processed;
+            $url = $processed;
+        } else {
+            $relative = upload_local_path($processed);
+            if ($relative === null) {
+                $url = $processed;
+            } else {
+                $url = upload_public_url($relative);
+            }
         }
-        $relative = upload_local_path($processed);
-        if ($relative === null) {
-            return $processed;
+        if ($savelabel) {
+            return $this->adjustLabelData(array(), $url, null, true);
         }
-        return upload_public_url($relative);
+        return $url;
     }
 
     // 调整标签数据

@@ -1,14 +1,13 @@
 <?php
 
 /**
- * 生成后台登录页背景 apps/admin/view/default/images/bg.svg（PHP 7.0+）
+ * 生成后台登录页默认背景的 SVG 源图（PHP 7.0+），用于导出 apps/admin/view/default/images/bg.webp
  *
  * 晨曦线性渐变 + 两块随机星点 pattern（最亮一组带十字光芒）。
  * 星点用自带的 Park-Miller 伪随机数，结果与 PHP 版本无关；mt_rand 在 PHP 7.1 改过范围算法，不可用。
  *
- * 用法: php tests/scripts/build_login_bg_svg.php [输出路径]
- * 默认输出: apps/admin/view/default/images/bg.svg
- * 改参数后重新运行本脚本并提交 bg.svg，tests/unit/LoginBgSvgTest.php 会校验两者一致。
+ * 用法: php tests/scripts/build_login_bg_svg.php <输出路径>
+ * SVG 源图不进发布包，输出到仓库外的临时位置，再按 tests/README.md 导出 3840 × 2160 的无损 bg.webp 并提交。
  */
 
 function login_bg_stars($size, $count, $seed, array $groups, $arm)
@@ -55,8 +54,11 @@ function login_bg_svg()
 }
 
 if (realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) {
-    $out = isset($argv[1]) ? (string) $argv[1]
-        : dirname(dirname(__DIR__)) . '/apps/admin/view/default/images/bg.svg';
+    if (! isset($argv[1]) || $argv[1] === '') {
+        fwrite(STDERR, "usage: php tests/scripts/build_login_bg_svg.php <output.svg>\n");
+        exit(1);
+    }
+    $out = (string) $argv[1];
     if (file_put_contents($out, login_bg_svg()) === false) {
         fwrite(STDERR, "cannot write: $out\n");
         exit(1);

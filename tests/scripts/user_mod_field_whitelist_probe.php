@@ -15,7 +15,7 @@ declare(strict_types=1);
 
 ini_set('display_errors', '0');
 $errorLevel = E_ALL & ~E_DEPRECATED;
-if (defined('E_STRICT')) {
+if (defined('E_STRICT') && PHP_VERSION_ID < 80400) {
     $errorLevel = $errorLevel & ~ constant('E_STRICT');
 }
 error_reporting($errorLevel);
