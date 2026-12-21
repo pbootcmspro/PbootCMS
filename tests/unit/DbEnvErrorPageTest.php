@@ -133,7 +133,7 @@ return TestAssert::runSuite(function () {
 
     $mysqliLive = db_boot_mysqli_or_null();
     if ($mysqliLive === null) {
-        echo "SKIP: MySQL unreachable for mysqli/pdo_mysql live collect\n";
+        echo "SKIP: MySQL not enabled or unreachable for mysqli/pdo_mysql live collect\n";
     } else {
         $mysqliLive->close();
 
@@ -239,7 +239,7 @@ return TestAssert::runSuite(function () {
         db_reset_mysqli_singleton();
         unset($host);
     } else {
-        echo "SKIP: MySQL unreachable for temp conn live check\n";
+        echo "SKIP: MySQL not enabled or unreachable for temp conn live check\n";
     }
 
     echo "=== soft fail does not pin ===\n";

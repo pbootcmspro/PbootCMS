@@ -453,10 +453,17 @@ return TestAssert::runSuite(function () {
                 {
                     return false;
                 }
+
+                public function lastErrorMsg()
+                {
+                    return 'commit failed';
+                }
             };
         } else {
-            // Mysqli / PDO：commit() 返回 false；Mysqli 另需 autocommit()
+            // Mysqli / PDO：commit() 返回 false；Mysqli 另需 autocommit()，PDO 另需 inTransaction()
             $failMaster = new class {
+                public $error = 'commit failed';
+
                 public function commit()
                 {
                     return false;
@@ -465,6 +472,16 @@ return TestAssert::runSuite(function () {
                 public function autocommit($mode)
                 {
                     return true;
+                }
+
+                public function inTransaction()
+                {
+                    return true;
+                }
+
+                public function errorInfo()
+                {
+                    return array('HY000', 1, 'commit failed');
                 }
             };
         }
@@ -475,7 +492,9 @@ return TestAssert::runSuite(function () {
         $ok = $db->commitTransaction();
         TestAssert::false($ok, "D3 $label failSoft commit fail => false");
         TestAssert::true(call_user_func(array($class, 'hadFailSoftError')), "D3 $label failSoft error flag");
+        TestAssert::same('commit failed', call_user_func(array($class, 'failSoftMessage')), "D3 $label failSoft keeps driver error");
         call_user_func(array($class, 'setFailSoft'), false);
+        TestAssert::same('', call_user_func(array($class, 'failSoftMessage')), "D3 $label outermost close clears driver error");
 
         $masterProp->setValue($db, $failMaster);
         $beginProp->setValue($db, true);

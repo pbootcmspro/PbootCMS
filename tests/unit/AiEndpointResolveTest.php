@@ -7,7 +7,7 @@ declare(strict_types=1);
  * @covers apps/common/function.php ai_resolve_endpoint() / ai_effective_config() / ai_endpoint_same_host() / ai_input_unescape()（#330）
  *
  * 运行：
- *   php tests/run.php --suite=unit --filter=AiEndpointResolve
+ *   vendor/bin/phpunit --testsuite unit --filter=AiEndpointResolve
  */
 
 if (! defined('TEST_ROOT')) {

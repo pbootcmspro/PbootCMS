@@ -6,7 +6,7 @@ declare(strict_types=1);
  * @suite contract
  * @covers 前台默认模板 jQuery 3.7.1 引用与文件一致性
  *
- *   php tests/run.php --suite=contract --filter=FrontendJqueryVersion
+ *   vendor/bin/phpunit --testsuite contract --filter=FrontendJqueryVersion
  */
 
 if (! defined('TEST_ROOT')) {

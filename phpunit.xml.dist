@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+         processIsolation="true"
+         cacheResult="false"
+         beStrictAboutOutputDuringTests="true">
+    <testsuites>
+        <testsuite name="unit">
+            <directory>tests/phpunit/unit</directory>
+        </testsuite>
+        <testsuite name="contract">
+            <directory>tests/phpunit/contract</directory>
+        </testsuite>
+        <testsuite name="integration">
+            <directory>tests/phpunit/integration</directory>
+        </testsuite>
+    </testsuites>
+    <php>
+        <ini name="display_errors" value="stdout"/>
+    </php>
+</phpunit>

@@ -23,29 +23,11 @@ class DatabaseModel extends Model
     public function getTables()
     {
         $result = parent::all('SHOW TABLES', 2);
+        $tables = array();
         foreach ($result as $value) {
             $tables[] = $value[0];
         }
         return $tables;
-    }
-
-    // 获取表字段数量
-    public function getFieldNum($table)
-    {
-        return parent::fields($table);
-    }
-
-    // 获取表字段名
-    public function getFields($table)
-    {
-        $one_data = parent::one("SELECT * FROM " . $table); // 读取数据
-        $fields = array();
-        if ($one_data) {
-            foreach ($one_data as $key => $value) {
-                $fields[] = "`$key`";
-            }
-        }
-        return $fields;
     }
 
     // 获取一条数据
@@ -54,10 +36,58 @@ class DatabaseModel extends Model
         return parent::one("SELECT * FROM " . $table);
     }
 
-    // 获取全部数据
-    public function getAll($table)
+    // 表的全部列（Field、Type、Key 等）
+    public function columns($table)
     {
-        return parent::all("SELECT * FROM " . $table, MYSQLI_NUM);
+        return $this->all("SHOW COLUMNS FROM `$table`");
+    }
+
+    // 可按主键续取的单列主键名，没有时返回空串；只认整数与字符串类型，FLOAT 等与上一批末值比较不精确，会重复读行
+    // 隐藏列（MySQL 8.0.23 起）不在 SELECT * 的结果里，取不到上一批末值，也不按它续取
+    public function primaryKey(array $columns)
+    {
+        $keys = array();
+        foreach ($columns as $column) {
+            if ($column->Key == 'PRI') {
+                $keys[] = $column;
+            }
+        }
+        return count($keys) == 1 && stripos($keys[0]->Extra, 'INVISIBLE') === false
+            && preg_match('/^((tiny|small|medium|big)?int|(var)?char|(var)?binary)\b/i', $keys[0]->Type) ? $keys[0]->Field : '';
+    }
+
+    // 下一批读多少行：在后续 $window 行内按实际长度累计到约 4MB，至少 1 行，没有剩余行时为 0
+    // 不用 SHOW TABLE STATUS 的平均行长：MySQL 8 中表统计最多缓存一天，且平均值挡不住长短行混排
+    public function batchSize($table, array $fields, $pk, $last, $offset, $window)
+    {
+        $length = array();
+        foreach ($fields as $field) {
+            $length[] = "IFNULL(LENGTH(`$field`),0)";
+        }
+        $rows = $this->all('SELECT ' . implode('+', $length) . " FROM `$table`" . $this->range($pk, $last, $offset, $window), MYSQLI_NUM);
+        $size = 0;
+        foreach ($rows as $n => $row) {
+            $size += $row[0];
+            if ($n > 0 && $size > 4194304) {
+                return $n;
+            }
+        }
+        return count($rows);
+    }
+
+    // 读取一批数据
+    public function batch($table, $pk, $last, $offset, $limit)
+    {
+        return $this->all("SELECT * FROM `$table`" . $this->range($pk, $last, $offset, $limit), MYSQLI_ASSOC);
+    }
+
+    // 读取范围：有可续取的主键时从上一批最后一行往后取，否则按偏移取
+    private function range($pk, $last, $offset, $limit)
+    {
+        if (! $pk) {
+            return " LIMIT $offset,$limit";
+        }
+        return ($last === null ? '' : " WHERE `$pk`>'" . addslashes($last) . "'") . " ORDER BY `$pk` LIMIT $limit";
     }
 
     // 数据库表结构

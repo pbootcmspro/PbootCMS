@@ -20,7 +20,7 @@ final class ConfigStub
         return $prop;
     }
 
-    /** 恢复 Config 未初始化状态，避免 run.php 多文件同进程泄漏 */
+    /** 恢复 Config 未初始化状态，避免多个测试脚本同进程泄漏 */
     public static function reset()
     {
         if (! class_exists(\core\basic\Config::class, false)) {

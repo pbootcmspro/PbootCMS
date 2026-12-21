@@ -104,7 +104,7 @@ namespace {
      * @covers AiController 一次 AI 操作的共享截止时间与 PHP 执行预算
      *
      * 运行：
-     *   php tests/run.php --suite=unit --filter=AiOperationBudget
+     *   vendor/bin/phpunit --testsuite unit --filter=AiOperationBudget
      */
     if (! defined('TEST_ROOT')) {
         require dirname(__DIR__) . '/bootstrap.php';

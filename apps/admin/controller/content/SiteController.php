@@ -53,7 +53,7 @@ class SiteController extends Controller
             'copyright' => post('copyright')
         );
         
-        path_delete(RUN_PATH . '/config'); // 清理缓存的配置文件
+        purge_runtime_cache(RUN_PATH, 'config'); // 清理缓存的配置文件
         $back = url('/admin/Site/index');
         if ($this->model->checkSite()) {
             if (admin_saved($this->model->modSite($data), true)) {

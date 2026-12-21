@@ -11,7 +11,7 @@ declare(strict_types=1);
  * 用户只看到「请求异常」，丢失真实中文原因。
  *
  * 运行：
- *   php tests/run.php --suite=contract --filter=AiPingFetchXhrHeader
+ *   vendor/bin/phpunit --testsuite contract --filter=AiPingFetchXhrHeader
  */
 
 if (!defined('TEST_ROOT')) {

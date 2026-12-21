@@ -16,7 +16,7 @@ if (! class_exists('ConfigStub', false)) {
     require dirname(__DIR__) . '/support/ConfigStub.php';
 }
 
-exit(TestAssert::runSuite(function () {
+return TestAssert::runSuite(function () {
     $tmpdir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'pboot_anim_gif_' . mt_rand(10000, 99999);
     if (! mkdir($tmpdir) && ! is_dir($tmpdir)) {
         echo "SKIP: cannot create temp dir\n";
@@ -227,4 +227,4 @@ exit(TestAssert::runSuite(function () {
     @unlink($unsafePath);
     @unlink($gifarPath);
     @rmdir($tmpdir);
-}));
+});

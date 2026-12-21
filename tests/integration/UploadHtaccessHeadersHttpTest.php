@@ -10,7 +10,7 @@ declare(strict_types=1);
  *
  * 运行：
  *   set PBOOT_TEST_BASE_URL=http://127.0.0.1/PbootCMS-dev
- *   php tests/run.php --suite=integration --filter=UploadHtaccessHeadersHttp
+ *   vendor/bin/phpunit --testsuite integration --filter=UploadHtaccessHeadersHttp
  *
  * 无门禁时 SKIP（exit 0），不拖垮默认 CI。
  */

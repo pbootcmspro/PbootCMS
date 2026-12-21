@@ -223,6 +223,7 @@ class ContentController extends Controller
                 }
 
                 $this->log('新增文章成功！');
+                content_after_write('add', array($id));
                 $msg = '新增成功！';
                 $syncHtmls = array($content);
                 if (isset($data2)) {
@@ -302,6 +303,7 @@ class ContentController extends Controller
             if ($this->model->delContentList($list)) {
                 $this->model->delContentExtList($list);
                 $this->log('批量删除文章成功！');
+                content_after_write('delete', (array) $list);
                 success('批量删除成功！', $back);
             } else {
                 $this->log('批量删除文章失败！');
@@ -316,6 +318,7 @@ class ContentController extends Controller
         if ($this->model->delContent($id)) {
             $this->model->delContentExt($id);
             $this->log('删除文章' . $id . '成功！');
+            content_after_write('delete', array($id));
             success('删除成功！', $back);
         } else {
             $this->log('删除文章' . $id . '失败！');
@@ -338,6 +341,7 @@ class ContentController extends Controller
                             $this->model->modContent($value, "sorting=" . $sorting[$key]);
                         }
                         $this->log('修改内容排序成功！');
+                        content_after_write('sort', (array) $listall);
                         json(1, array('sorting' => array_values($sorting)));
                     } else {
                         alert_back('排序失败，无任何内容！');
@@ -355,6 +359,7 @@ class ContentController extends Controller
                     $back = admin_stay_target(url('/admin/Content/index'));
                     if ($this->model->copyContent($list, $scode)) {
                         $this->log('复制内容成功！');
+                        content_after_write('copy', (array) $list);
                         success('复制内容成功！', $back);
                     } else {
                         error('复制内容失败！', $back);
@@ -372,6 +377,7 @@ class ContentController extends Controller
                     $back = admin_stay_target(url('/admin/Content/index'));
                     if ($this->model->modContent($list, "scode='" . $scode . "'")) {
                         $this->log('移动内容成功！');
+                        content_after_write('move', (array) $list);
                         success('移动内容成功！', $back);
                     } else {
                         error('移动内容失败！', $back);
@@ -488,6 +494,7 @@ class ContentController extends Controller
                 error('编辑的内容已经不存在！', $listUrl);
             }
             if (admin_saved($this->model->modContent($id, $posted[0] . "='" . $posted[1] . "',update_user='" . session('username') . "'"), true)) {
+                content_after_write('status', array($id));
                 success('修改成功！', $listUrl);
             } else {
                 error('修改失败！', $listUrl);
@@ -625,6 +632,7 @@ class ContentController extends Controller
                 }
 
                 $this->log('修改文章' . $id . '成功！');
+                content_after_write('mod', array($id));
                 $msg = '修改成功！';
                 $syncHtmls = array($content);
                 if (isset($data2)) {

@@ -9,10 +9,7 @@
 namespace app\admin\controller\system;
 
 use core\basic\Controller;
-use core\basic\Model;
-use core\database\Sqlite;
-use core\database\Pdo;
-use core\database\Mysqli;
+use app\admin\model\system\SchemaModel;
 
 class UpgradeController extends Controller
 {
@@ -91,7 +88,6 @@ class UpgradeController extends Controller
         check_dir(DOC_PATH . DATA_DIR . '/backup/upgrade', true);
         
         $files = $this->getServerList();
-        $db = get_db_type();
         $upfile = array();
         $manifest = array();
         foreach ($files as $key => $value) {
@@ -99,12 +95,7 @@ class UpgradeController extends Controller
             $value->path = preg_replace_r('{\.\.(\/|\\\\)}', '', $value->path);
             $file = ROOT_PATH . $value->path;
             if (@md5_file($file) != $value->md5) {
-                // 筛选数据库更新脚本
-                if (preg_match('/([\w]+)-([\w\.]+)-update\.sql/i', $file, $matches)) {
-                    if ($matches[1] != $db || ! $this->compareVersion($matches[2], APP_VERSION . '.' . RELEASE_TIME . '.' . $this->revise)) {
-                        continue;
-                    }
-                }
+                $files[$key]->sql = $this->isSqlFile($value->path) ? 1 : 0;
                 if (file_exists($file)) {
                     $files[$key]->type = '<span style="color:Red">覆盖</span>';
                     $files[$key]->ltime = date('Y-m-d H:i:s', filemtime($file));
@@ -265,77 +256,68 @@ class UpgradeController extends Controller
         if ($_POST) {
             if (! ! $list = post('list')) {
                 $list = explode(',', $list);
+                // 脚本是否执行只看账本，已下载的脚本即使前端未勾选也一并放入 script/
+                foreach (glob(RUN_PATH . '/upgrade/script/*.sql') ?: array() as $file) {
+                    if (! in_array('/script/' . basename($file), $list)) {
+                        $list[] = '/script/' . basename($file);
+                    }
+                }
                 $backdir = date('YmdHis');
                 $sqls = array();
                 $files = array();
                 $versionFiles = array();
                 
-                // 分离文件：普通文件与版本/发布状态文件
+                // 分离文件：数据库脚本、普通文件与版本/发布状态文件
                 foreach ($list as $value) {
                     // 过滤掉相对路径
                     $value = preg_replace_r('{\.\.(\/|\\\\)}', '', $value);
                     
-                    if (stripos($value, '/script/') === 0 && preg_match('/\.sql$/i', $value)) {
-                        $sqls[] = $value;
+                    $path = RUN_PATH . '/upgrade' . $value;
+                    $des_path = ROOT_PATH . $value;
+                    $back_path = DOC_PATH . DATA_DIR . '/backup/upgrade/' . $backdir . $value;
+                    if (! check_dir(dirname($des_path), true)) {
+                        json(0, '目录写入权限不足，无法正常升级：' . dirname($value));
+                    }
+                    if (file_exists($des_path)) { // 文件存在时执行备份
+                        check_dir(dirname($back_path), true);
+                        copy($des_path, $back_path);
+                    }
+                    
+                    // 如果后台入口文件修改过名字，则自动适配
+                    if (stripos($path, 'admin.php') !== false && stripos($_SERVER['SCRIPT_FILENAME'], 'admin.php') === false) {
+                        if (file_exists($_SERVER['SCRIPT_FILENAME'])) {
+                            $des_path = $_SERVER['SCRIPT_FILENAME'];
+                        }
+                    }
+                    
+                    $item = array(
+                        'sfile' => $path,
+                        'dfile' => $des_path
+                    );
+                    if ($this->isSqlFile($value)) {
+                        $sqls[] = $item;
+                    } elseif ($this->isVersionStatusFile($value)) { // 版本号与发布状态最后写入，避免中途失败后页面已显示新版本
+                        $versionFiles[] = $item;
                     } else {
-                        $path = RUN_PATH . '/upgrade' . $value;
-                        $des_path = ROOT_PATH . $value;
-                        $back_path = DOC_PATH . DATA_DIR . '/backup/upgrade/' . $backdir . $value;
-                        if (! check_dir(dirname($des_path), true)) {
-                            json(0, '目录写入权限不足，无法正常升级：' . dirname($value));
-                        }
-                        if (file_exists($des_path)) { // 文件存在时执行备份
-                            check_dir(dirname($back_path), true);
-                            copy($des_path, $back_path);
-                        }
-                        
-                        // 如果后台入口文件修改过名字，则自动适配
-                        if (stripos($path, 'admin.php') !== false && stripos($_SERVER['SCRIPT_FILENAME'], 'admin.php') === false) {
-                            if (file_exists($_SERVER['SCRIPT_FILENAME'])) {
-                                $des_path = $_SERVER['SCRIPT_FILENAME'];
-                            }
-                        }
-                        
-                        $item = array(
-                            'sfile' => $path,
-                            'dfile' => $des_path
-                        );
-                        // 版本号与发布状态最后写入，避免中途失败后页面已显示新版本
-                        if ($this->isVersionStatusFile($value)) {
-                            $versionFiles[] = $item;
-                        } else {
-                            $files[] = $item;
-                        }
+                        $files[] = $item;
                     }
                 }
                 
-                // 更新数据库
-                if ($sqls) {
-                    $db = new DatabaseController();
-                    switch (get_db_type()) {
-                        case 'sqlite':
-                            $db->backupSqliteDB(date('YmdHis') . '_' . basename($this->config('database.dbname')), '/backup/upgrade/');
-                            break;
-                        case 'mysql':
-                            $db->backupDB();
-                            break;
-                    }
-                    $sqls = $this->sortSqlsByVersion($sqls);
-                    foreach ($sqls as $value) {
-                        $path = RUN_PATH . '/upgrade' . $value;
-                        if (file_exists($path)) {
-                            $sql = file_get_contents($path);
-                            if ($sql === false || ! $this->upsql($sql)) {
-                                $this->log("数据库 $value 更新失败!");
-                                json(0, '数据库脚本 ' . $value . ' 更新失败！');
-                            }
-                        } else {
-                            json(0, '数据库文件 ' . $value . ' 不存在！');
-                        }
+                // 先放入数据库脚本，再按账本执行站点 script/ 下待更新的脚本
+                foreach ($sqls as $value) {
+                    if (! copy($value['sfile'], $value['dfile'])) {
+                        $this->log("数据库脚本 " . $value['dfile'] . " 更新失败!");
+                        json(0, '数据库脚本 ' . str_replace(ROOT_PATH, '', $value['dfile']) . ' 更新失败，请重试!');
                     }
                 }
+                $schema = new SchemaModel();
+                $rs = $schema->run();
+                if (! $rs['ok']) {
+                    $this->log($rs['msg']);
+                    json(0, $rs['msg'] . '，已停止升级，修正后请重试！');
+                }
                 
-                // 先替换普通文件
+                // 再替换普通文件
                 foreach ($files as $value) {
                     if (! copy($value['sfile'], $value['dfile'])) {
                         $this->log("文件 " . $value['dfile'] . " 更新失败!");
@@ -352,10 +334,7 @@ class UpgradeController extends Controller
                 }
                 
                 // 清理缓存
-                path_delete(RUN_PATH . '/upgrade', true);
-                path_delete(RUN_PATH . '/cache');
-                path_delete(RUN_PATH . '/complile');
-                path_delete(RUN_PATH . '/config');
+                purge_runtime_cache(RUN_PATH, 'all');
 
                 // 补齐上传目录安全规则（升级包可能只带 rewrite 模板）
                 if (function_exists('upload_ensure_htaccess')) {
@@ -386,63 +365,17 @@ class UpgradeController extends Controller
                 $files[$key]->ltime = '无';
             }
             $files[$key]->ctime = date('Y-m-d H:i:s', $files[$key]->ctime);
+            $files[$key]->sql = $this->isSqlFile($value->path) ? 1 : 0;
             $upfile[] = $files[$key];
         }
         return $upfile;
     }
 
-    // 按文件名版本段排序（/script/<db>-<version>-update.sql）；字符串序会把 3.2.10 排到 3.2.9 之前
-    private function sortSqlsByVersion(array $sqls)
+    // 数据库升级脚本 /script/*.sql
+    private function isSqlFile($relPath)
     {
-        $version = function ($path) {
-            return preg_match('/-([\w\.]+)-update\.sql$/i', $path, $matches) ? $matches[1] : '0';
-        };
-        usort($sqls, function ($a, $b) use ($version) {
-            return version_compare($version($a), $version($b));
-        });
-        return $sqls;
-    }
-
-    // 执行更新数据库，任一语句失败返回 false
-    private function upsql($sql)
-    {
-        $sqls = explode(';', $sql);
-        $model = new Model();
-        // 软失败通道：SQL 出错时驱动回滚并返回 false，不 error()+exit，
-        // 使失败能反馈给 update()（记日志、提示脚本名、保留「检查更新」重试）
-        Sqlite::setFailSoft(true);
-        Pdo::setFailSoft(true);
-        Mysqli::setFailSoft(true);
-        try {
-            foreach ($sqls as $value) {
-                $value = trim($value);
-                // 跳过空片段与纯注释片段（explode(';') 后可能出现），
-                // 否则纯注释会被当语句发给驱动，MySQL 报空查询导致整次升级中止
-                if ($value === '' || $this->isSqlBlank($value)) {
-                    continue;
-                }
-                // 用 query() 的布尔结果判断；amd() 返回影响行数，DDL 成功时为 0 会被误判
-                if ($model->query($value, 'master') === false) {
-                    return false;
-                }
-            }
-        } finally {
-            Sqlite::setFailSoft(false);
-            Pdo::setFailSoft(false);
-            Mysqli::setFailSoft(false);
-        }
-        return true;
-    }
-
-    // 去掉 SQL 注释后是否只剩空白（用于判断切分片段是否无可执行语句）
-    private function isSqlBlank($sql)
-    {
-        // 依次去掉 /* 块注释 */ 与行首 -- / # 注释
-        $stripped = preg_replace(array('!/\*.*?\*/!s', '/^\s*(--|#).*$/m'), '', $sql);
-        if ($stripped === null) {
-            return false; // 正则异常时按非空处理，交给驱动执行
-        }
-        return trim($stripped) === '';
+        $norm = str_replace('\\', '/', (string) $relPath);
+        return (bool) preg_match('#^/script/[^/]+\.sql$#i', $norm);
     }
 
     /**
@@ -581,26 +514,5 @@ class UpgradeController extends Controller
             }
         }
         return $this->files;
-    }
-
-    // 比较程序本号
-    private function compareVersion($sv, $cv)
-    {
-        if (empty($sv) || $sv == $cv) {
-            return 0;
-        }
-        $sv = explode('.', $sv);
-        $cv = explode('.', $cv);
-        $len = count($sv) > count($cv) ? count($sv) : count($cv);
-        for ($i = 0; $i < $len; $i ++) {
-            $n1 = isset($sv[$i]) ? $sv[$i] : 0;
-            $n2 = isset($cv[$i]) ? $cv[$i] : 0;
-            if ($n1 > $n2) {
-                return 1;
-            } elseif ($n1 < $n2) {
-                return 0;
-            }
-        }
-        return 0;
     }
 }

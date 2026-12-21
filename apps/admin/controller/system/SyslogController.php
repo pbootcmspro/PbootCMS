@@ -54,7 +54,8 @@ class SyslogController extends Controller
         if (! in_array($tab, array(
             'sys',
             'spider',
-            'ai'
+            'ai',
+            'error'
         ), true)) {
             $tab = 'sys';
         }
@@ -71,6 +72,9 @@ class SyslogController extends Controller
         )));
         $this->assign('ai_tab_url', $this->logTabQueryUrl($baseUrl, array(
             'tab' => 'ai'
+        )));
+        $this->assign('error_tab_url', $this->logTabQueryUrl($baseUrl, array(
+            'tab' => 'error'
         )));
     }
 
@@ -101,60 +105,95 @@ class SyslogController extends Controller
         $truncated = false;
         $shown = 0;
         $dateInvalid = false;
+        $searching = false;
+        $codeInvalid = false;
+        $codeNotFound = false;
+        $code = '';
+        $codeDayUrl = '';
 
         $baseUrl = url('/admin/Syslog/index');
-        $ymValid = TextLogReader::isValidYear($year) && TextLogReader::isValidMonth($month);
 
-        if (! $ymValid) {
-            $dateInvalid = true;
-        } else {
-            $dayNums = TextLogReader::listDays($type, $year, $month);
-            $emptyMonth = ($dayNums === array());
-            foreach ($dayNums as $d) {
-                $item = new \stdClass();
-                $item->day = $d;
-                $item->label = sprintf('%04d-%02d-%02d', $year, $month, $d);
-                $item->url = $this->logTabQueryUrl($baseUrl, array(
-                    'tab' => $type,
-                    'year' => $year,
-                    'month' => $month,
-                    'day' => $d
-                ));
-                $item->current = ($day === (int) $d) ? 1 : 0;
-                $item->btn_class = $item->current ? 'layui-btn layui-btn-sm' : 'layui-btn layui-btn-sm layui-btn-primary';
-                $days[] = $item;
-            }
-
-            if ($day > 0) {
-                if (! TextLogReader::isValidDay($year, $month, $day)) {
-                    $dateInvalid = true;
-                    $emptyMonth = false;
-                } elseif (! $emptyMonth) {
-                    $showDay = true;
-                    $file = TextLogReader::dayFile($type, $year, $month, $day);
-                    $read = TextLogReader::readTail($type, $file);
-                    if (! $read['exists'] || $read['shown'] < 1) {
-                        $emptyDay = true;
+        if ($type === 'error') {
+            $codeRaw = get('code');
+            if ($codeRaw !== null) {
+                $searching = true;
+                if (! is_string($codeRaw) || TextLogReader::parseErrorId($codeRaw) === false) {
+                    $codeInvalid = true;
+                } else {
+                    $code = $codeRaw;
+                    $found = TextLogReader::findErrorById($codeRaw);
+                    if ($found['found']) {
+                        $logs[] = (object) $found['row'];
+                        $year = $found['date']['year'];
+                        $month = $found['date']['month'];
+                        $day = $found['date']['day'];
+                        $codeDayUrl = $this->logTabQueryUrl($baseUrl, array(
+                            'tab' => 'error',
+                            'year' => $year,
+                            'month' => $month,
+                            'day' => $day
+                        ));
                     } else {
-                        $truncated = $read['truncated'];
-                        $shown = $read['shown'];
-                        foreach (TextLogReader::parseLines($type, $read['lines']) as $row) {
-                            $logs[] = (object) $row;
-                        }
-                        if ($logs === array()) {
-                            $emptyDay = true;
-                            $truncated = false;
-                            $shown = 0;
-                        }
+                        $codeNotFound = true;
                     }
                 }
             }
         }
 
-        if ($dateInvalid) {
-            $emptyMonth = false;
-            $emptyDay = false;
-            $showDay = false;
+        $ymValid = TextLogReader::isValidYear($year) && TextLogReader::isValidMonth($month);
+
+        if (! $searching) {
+            if (! $ymValid) {
+                $dateInvalid = true;
+            } else {
+                $dayNums = TextLogReader::listDays($type, $year, $month);
+                $emptyMonth = ($dayNums === array());
+                foreach ($dayNums as $d) {
+                    $item = new \stdClass();
+                    $item->day = $d;
+                    $item->label = sprintf('%04d-%02d-%02d', $year, $month, $d);
+                    $item->url = $this->logTabQueryUrl($baseUrl, array(
+                        'tab' => $type,
+                        'year' => $year,
+                        'month' => $month,
+                        'day' => $d
+                    ));
+                    $item->current = ($day === (int) $d) ? 1 : 0;
+                    $item->btn_class = $item->current ? 'layui-btn layui-btn-sm' : 'layui-btn layui-btn-sm layui-btn-primary';
+                    $days[] = $item;
+                }
+
+                if ($day > 0) {
+                    if (! TextLogReader::isValidDay($year, $month, $day)) {
+                        $dateInvalid = true;
+                        $emptyMonth = false;
+                    } elseif (! $emptyMonth) {
+                        $showDay = true;
+                        $file = TextLogReader::dayFile($type, $year, $month, $day);
+                        $read = TextLogReader::readTail($type, $file);
+                        if (! $read['exists'] || $read['shown'] < 1) {
+                            $emptyDay = true;
+                        } else {
+                            $truncated = $read['truncated'];
+                            $shown = $read['shown'];
+                            foreach (TextLogReader::parseLines($type, $read['lines']) as $row) {
+                                $logs[] = (object) $row;
+                            }
+                            if ($logs === array()) {
+                                $emptyDay = true;
+                                $truncated = false;
+                                $shown = 0;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if ($dateInvalid) {
+                $emptyMonth = false;
+                $emptyDay = false;
+                $showDay = false;
+            }
         }
 
         $todayUrl = $this->logTabQueryUrl($baseUrl, array(
@@ -176,6 +215,11 @@ class SyslogController extends Controller
         $this->assign('text_shown', $shown);
         $this->assign('text_date_invalid', $dateInvalid);
         $this->assign('text_today_url', $todayUrl);
+        $this->assign('text_searching', $searching);
+        $this->assign('text_code', $code);
+        $this->assign('text_code_invalid', $codeInvalid);
+        $this->assign('text_code_notfound', $codeNotFound);
+        $this->assign('text_code_day_url', $codeDayUrl);
     }
 
     private function logTabQueryUrl($url, array $query)

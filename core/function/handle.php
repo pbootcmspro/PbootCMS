@@ -2167,11 +2167,11 @@ function get_server_info()
     $data['document_root'] = isset($_SERVER['DOCUMENT_ROOT']) ? $_SERVER['DOCUMENT_ROOT'] : DOC_PATH;
     // PHP版本
     $data['php_version'] = PHP_VERSION;
-    // 建议的最低PHP版本，仅用于后台提示文案
-    $data['php_min_version'] = '7.4';
-    // PHP版本是否低于建议的最低版本，仅用于后台展示提醒，不做任何拦截
-    // 用PHP_VERSION_ID整数比较，避免version_compare把7.4.0-dev、7.4.0RC1等预发布版误判为过低
-    $data['php_version_low'] = PHP_VERSION_ID < 70400;
+    // 推荐的PHP版本，低于该版本时后台提示升级
+    $data['php_min_version'] = '8.4';
+    // PHP版本是否低于推荐版本，仅用于后台展示提醒，不做任何拦截
+    // 用PHP_VERSION_ID整数比较，避免version_compare把8.4.0-dev、8.4.0RC1等预发布版误判为过低
+    $data['php_version_low'] = PHP_VERSION_ID < 80400;
     // 数据库驱动
     $data['db_driver'] = Config::get('database.type');
     // php配置文件

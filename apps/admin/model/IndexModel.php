@@ -16,33 +16,46 @@ class IndexModel extends Model
     // 检查用户账号密码
     public function login($where)
     {
-        // 执行登录
         $result = parent::table('ay_user')->field('id,ucode,username,realname')
             ->where($where)
             ->where('status=1')
             ->find();
         
-        if ($result) { // 登录成功
-            $this->updateLogin($where); // 执行更新登录记录
-            $menus = $this->getUserMenu($result->ucode); // 用户菜单
-            $result->menus = get_tree($menus, 0, 'mcode', 'pcode'); // 用户菜单树
-            $result->rcodes = $this->getUserRcode($result->ucode); // 用户角色
-            $result->levels = $this->getUserLevel($result->ucode); // 用户权限
-            
-            $acodes = $this->getUserAcode($result->ucode); // 获取用户区域
-            $areas = $this->getAreas();
-            $first_acode = $areas[0]->acode;
-            if (in_array($first_acode, $acodes)) {
-                array_unshift($acodes, $first_acode);
-                $acodes = array_unique($acodes);
+        if ($result) {
+            $this->updateLogin($where);
+            $auth = $this->getUserAuth($result->ucode);
+            if (! $auth) {
+                return false;
             }
-            $result->acodes = $acodes;
-            $result->area_map = get_mapping($areas, 'name', 'acode'); // 区域代码名称映射表
-            $result->area_tree = $this->getUserAreaTree($areas, 0, 'acode', 'pcode', 'son', $result->acodes); // 当前用户的区域树
+            $result->auth = $auth;
             return $result;
         } else {
             return false;
         }
+    }
+
+    public function getUserAuth($ucode)
+    {
+        if (! parent::table('ay_user')->where("ucode='$ucode' AND status=1")->value('id')) {
+            return false;
+        }
+        $auth = new \stdClass();
+        $menus = $this->getUserMenu($ucode);
+        $auth->menus = get_tree($menus, 0, 'mcode', 'pcode');
+        $auth->rcodes = $this->getUserRcode($ucode);
+        $auth->levels = $this->getUserLevel($ucode);
+        
+        $acodes = $this->getUserAcode($ucode);
+        $areas = $this->getAreas();
+        $first_acode = $areas[0]->acode;
+        if (in_array($first_acode, $acodes)) {
+            array_unshift($acodes, $first_acode);
+            $acodes = array_unique($acodes);
+        }
+        $auth->acodes = $acodes;
+        $auth->area_map = get_mapping($areas, 'name', 'acode');
+        $auth->area_tree = $this->getUserAreaTree($areas, 0, 'acode', 'pcode', 'son', $auth->acodes);
+        return $auth;
     }
 
     // 用户登录成功后更新登录信息

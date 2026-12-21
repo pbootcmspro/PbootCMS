@@ -1,0 +1,36 @@
+{
+    "name": "pbootcms/pbootcms",
+    "description": "PbootCMS development checks for the PHP 7.4 baseline. Not loaded at runtime.",
+    "type": "project",
+    "license": "Apache-2.0",
+    "require-dev": {
+        "php": ">=7.4",
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+        "phpcompatibility/php-compatibility": "10.0.0-alpha3",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^9.6",
+        "squizlabs/php_codesniffer": "^4.0.2"
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "platform": {
+            "php": "7.4.33"
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "phpcs": "phpcs",
+        "phpstan": "phpstan analyse --no-progress --memory-limit=1G",
+        "check": [
+            "@phpcs",
+            "@phpstan"
+        ],
+        "test": [
+            "Composer\\Config::disableProcessTimeout",
+            "phpunit"
+        ],
+        "check-dist": "php tests/scripts/check_dist_archive.php"
+    }
+}

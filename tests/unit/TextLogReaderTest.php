@@ -50,11 +50,13 @@ function textlog_reader_tmp($prefix)
 return TestAssert::runSuite(function () {
     $spiderBase = textlog_reader_tmp('pboot_textlog_spider_');
     $aiBase = textlog_reader_tmp('pboot_textlog_ai_');
+    $errorBase = textlog_reader_tmp('pboot_textlog_error_');
     try {
         echo "=== type whitelist ===\n";
 
         TestAssert::true(\core\log\TextLogReader::isValidType('spider'), 'spider type ok');
         TestAssert::true(\core\log\TextLogReader::isValidType('ai'), 'ai type ok');
+        TestAssert::true(\core\log\TextLogReader::isValidType('error'), 'error type ok');
         TestAssert::false(\core\log\TextLogReader::isValidType('system'), 'system type rejected');
         TestAssert::false(\core\log\TextLogReader::isValidType('../'), '../ type rejected');
         TestAssert::same(false, \core\log\TextLogReader::monthDir('system', 2026, 9, $spiderBase), 'invalid type monthDir false');
@@ -233,6 +235,8 @@ return TestAssert::runSuite(function () {
         $src = file_get_contents(CORE_PATH . '/log/TextLogReader.php');
         TestAssert::contains($src, "'spider' => 'log/spider'", 'spider subdir mapped');
         TestAssert::contains($src, "'ai' => 'log/ai'", 'ai subdir mapped');
+        TestAssert::contains($src, "'error' => 'log/error'", 'error subdir mapped');
+        TestAssert::contains($src, 'ENT_SUBSTITUTE', 'error parse uses ENT_SUBSTITUTE');
         TestAssert::notContains($src, 'log/system', 'reader must not map system path');
 
         echo "=== controller / view contracts ===\n";
@@ -259,9 +263,17 @@ return TestAssert::runSuite(function () {
         TestAssert::false(file_exists(CORE_PATH . '/log/SpiderLogReader.php'), 'no SpiderLogReader file');
         TestAssert::false(file_exists(CORE_PATH . '/log/AiLogReader.php'), 'no AiLogReader file');
 
+        TestAssert::contains($controller, "get('code')", 'reads code via get');
+        TestAssert::notContains($controller, "get('code', 'var')", 'code not filtered as var');
+        TestAssert::contains($controller, 'findErrorById', 'looks up error by id');
+        TestAssert::contains($controller, 'parseErrorId', 'validates error id');
+        TestAssert::contains($controller, "'error'", 'error tab in whitelist');
+
         $view = file_get_contents(APP_PATH . '/admin/view/default/system/syslog.html');
         TestAssert::contains((string) $view, 'lay-id="t2"', 'spider tab');
         TestAssert::contains((string) $view, 'lay-id="t3"', 'AI tab');
+        TestAssert::contains((string) $view, 'lay-id="t4"', 'error tab');
+        TestAssert::contains((string) $view, '错误日志', 'error tab label');
         TestAssert::contains((string) $view, "system/syslog_text.html", 'shared text log partial');
         TestAssert::true(file_exists(APP_PATH . '/admin/view/default/system/syslog_text.html'), 'syslog_text partial exists');
 
@@ -279,6 +291,19 @@ return TestAssert::runSuite(function () {
         TestAssert::contains((string) $textView, '>模型<', 'ai table model header');
         TestAssert::contains((string) $textView, '>任务<', 'ai table task header');
         TestAssert::notContains((string) $textView, '最后 2000 行', 'truncate tip not hardcoded 2000');
+        TestAssert::contains((string) $textView, 'name="code"', 'error code input');
+        TestAssert::contains((string) $textView, '编号格式不正确', 'invalid code tip');
+        TestAssert::contains((string) $textView, "system/syslog_error_table.html", 'error table partial included');
+        TestAssert::same(2, substr_count((string) $textView, "system/syslog_error_table.html"), 'search and browse share one table partial');
+        TestAssert::contains((string) $textView, 'PHP 错误日志', 'php error log hint');
+        TestAssert::notContains((string) $textView, '清空', 'no clear on text logs');
+        TestAssert::notContains((string) $textView, '下载', 'no download on text logs');
+
+        $errorTable = file_get_contents(APP_PATH . '/admin/view/default/system/syslog_error_table.html');
+        TestAssert::true($errorTable !== false, 'error table partial exists');
+        TestAssert::contains((string) $errorTable, '首次出现', 'first-seen column');
+        TestAssert::contains((string) $errorTable, '<details', 'trace collapsed');
+        TestAssert::contains((string) $errorTable, '{if($value->has_trace)}', 'trace uses has_trace');
 
         $route = file_get_contents(APP_PATH . '/common/route.php');
         TestAssert::notContains((string) $route, 'Spiderlog', 'no Spiderlog route');
@@ -295,8 +320,136 @@ return TestAssert::runSuite(function () {
         }
         $dump = file_get_contents(ROOT_PATH . 'static/backup/sql/pbootcms.sql');
         TestAssert::notContains((string) $dump, "'M1102'", 'seed dump has no spider log menu');
+        echo "=== dayFile error type path ===\n";
+
+        $errorFile = \core\log\TextLogReader::dayFile('error', 2026, 12, 15, $errorBase);
+        TestAssert::true(is_string($errorFile), 'error dayFile returns path');
+        $errorSuffix = '/2026/202612/20261215.log';
+        TestAssert::true(
+            is_string($errorFile) && substr($errorFile, -strlen($errorSuffix)) === $errorSuffix,
+            'error path ends with Y/Ym/Ymd.log'
+        );
+
+        echo "=== parseLine error: 6 cols, trace split, HTML escape ===\n";
+
+        $errorRow = \core\log\TextLogReader::parseLine(
+            'error',
+            "2026-12-15 10:43:00\t20261215104300-abcdef\tE_ERROR\t/app.php:10\tFailed\t#0 /a.php(1): foo() | #1 /b.php(2): bar()"
+        );
+        TestAssert::same('2026-12-15 10:43:00', $errorRow['time'], 'error time');
+        TestAssert::same('20261215104300-abcdef', $errorRow['id'], 'error id');
+        TestAssert::same('E_ERROR', $errorRow['level'], 'error level');
+        TestAssert::same('/app.php:10', $errorRow['location'], 'error location');
+        TestAssert::same('Failed', $errorRow['message'], 'error message');
+        TestAssert::same(1, $errorRow['has_trace'], 'has_trace when frames exist');
+        TestAssert::same("#0 /a.php(1): foo()\n#1 /b.php(2): bar()", $errorRow['trace'], 'trace frames split by newline');
+
+        $noTrace = \core\log\TextLogReader::parseLine(
+            'error',
+            "2026-12-15 10:43:00\t20261215104300-abcdef\tE_ERROR\t/app.php:10\tFailed\t-"
+        );
+        TestAssert::same(0, $noTrace['has_trace'], 'dash trace is not expandable');
+        TestAssert::same('-', $noTrace['trace'], 'dash trace kept');
+
+        $shortError = \core\log\TextLogReader::parseLine('error', "only\ttwo");
+        TestAssert::same('', $shortError['message'], 'short error line pads message');
+        TestAssert::same(0, $shortError['has_trace'], 'short error line has no trace');
+        TestAssert::same(7, count($shortError), 'error row has 7 keys');
+
+        $xss = \core\log\TextLogReader::parseLine(
+            'error',
+            "2026-12-15 10:43:00\t20261215104300-abcdef\tE_ERROR\t/app.php:10\t<script>alert(1)</script>\t#0 <b>x</b>()"
+        );
+        TestAssert::same('&lt;script&gt;alert(1)&lt;/script&gt;', $xss['message'], 'error message escaped');
+        TestAssert::notContains($xss['message'], '<script>', 'raw script not kept in message');
+        TestAssert::same('#0 &lt;b&gt;x&lt;/b&gt;()', $xss['trace'], 'trace escaped');
+        TestAssert::same(1, $xss['has_trace'], 'html trace still expandable');
+
+        $badUtf = "ok\xff<script>x";
+        $badRow = \core\log\TextLogReader::parseLine(
+            'error',
+            "2026-12-15 10:43:00\t20261215104300-abcdef\tE_ERROR\t/app.php:10\t" . $badUtf . "\t-"
+        );
+        TestAssert::true($badRow['message'] !== '', 'invalid utf8 message is not empty');
+        TestAssert::contains($badRow['message'], 'ok', 'invalid utf8 keeps surrounding text');
+        TestAssert::contains($badRow['message'], '&lt;script&gt;', 'invalid utf8 still escapes html');
+        TestAssert::contains($badRow['message'], "\xEF\xBF\xBD", 'invalid utf8 becomes replacement char');
+        TestAssert::notContains($badRow['message'], '<script>', 'raw script not kept with invalid utf8');
+
+        echo "=== parseErrorId whitelist ===\n";
+
+        $okId = '20261215104300-abcdef';
+        $parsedId = \core\log\TextLogReader::parseErrorId($okId);
+        TestAssert::same(array('year' => 2026, 'month' => 12, 'day' => 15), $parsedId, 'valid id yields date');
+        TestAssert::same(false, \core\log\TextLogReader::parseErrorId(''), 'empty id rejected');
+        TestAssert::same(false, \core\log\TextLogReader::parseErrorId('../'), '../ rejected');
+        TestAssert::same(false, \core\log\TextLogReader::parseErrorId('../../etc/passwd'), 'path id rejected');
+        TestAssert::same(false, \core\log\TextLogReader::parseErrorId(str_repeat('a', 100)), 'overlong id rejected');
+        TestAssert::same(false, \core\log\TextLogReader::parseErrorId('20261215104300-ABCDEF'), 'uppercase hex rejected');
+        TestAssert::same(false, \core\log\TextLogReader::parseErrorId("20261215104300-abcdef\n"), 'trailing newline rejected');
+        TestAssert::same(false, \core\log\TextLogReader::parseErrorId('20260230000000-abcdef'), 'invalid calendar date rejected');
+        TestAssert::same(false, \core\log\TextLogReader::parseErrorId('20261215240000-abcdef'), 'hour 24 rejected');
+        TestAssert::same(false, \core\log\TextLogReader::parseErrorId(array('x')), 'non-string rejected');
+
+        echo "=== findErrorById: beyond 2000 lines, missing, invalid ===\n";
+
+        $errorMonth = \core\log\TextLogReader::monthDir('error', 2026, 12, $errorBase);
+        TestAssert::true(mkdir($errorMonth, 0777, true), 'create error month dir');
+        $errorDay = $errorMonth . '/20261215.log';
+        $firstId = '20261215000000-aaaaaa';
+        $lastId = '20261215235959-ffffff';
+        $missingId = '20261215111111-bbbbbb';
+        $buf = "2026-12-15 00:00:00\t" . $firstId . "\tE_ERROR\t/app.php:1\tfirst-msg\t-\n";
+        for ($i = 1; $i <= 2500; $i++) {
+            $buf .= "2026-12-15 00:00:00\t20261215000000-" . sprintf('%06x', $i) . "\tE_ERROR\t/app.php:1\tmsg" . $i . "\t-\n";
+        }
+        $buf .= "2026-12-15 23:59:59\t" . $lastId . "\tE_WARNING\t/app.php:9\tlast-msg\t#0 /z.php(1): z()\n";
+        file_put_contents($errorDay, $buf);
+
+        $firstFound = \core\log\TextLogReader::findErrorById($firstId, $errorBase);
+        TestAssert::true($firstFound['valid'], 'first id valid');
+        TestAssert::true($firstFound['exists'], 'day file exists');
+        TestAssert::true($firstFound['found'], 'first line found beyond tail window');
+        TestAssert::same('first-msg', $firstFound['row']['message'], 'first line message');
+        TestAssert::same(2026, $firstFound['date']['year'], 'first id year');
+        TestAssert::same(12, $firstFound['date']['month'], 'first id month');
+        TestAssert::same(15, $firstFound['date']['day'], 'first id day');
+
+        $tailRead = \core\log\TextLogReader::readTail('error', $errorDay, 2000, $errorBase);
+        TestAssert::true($tailRead['truncated'], '2500 lines truncated in tail');
+        $tailIds = array();
+        foreach (\core\log\TextLogReader::parseLines('error', $tailRead['lines']) as $tailRow) {
+            $tailIds[] = $tailRow['id'];
+        }
+        TestAssert::false(in_array($firstId, $tailIds, true), 'tail omits first id');
+
+        $lastFound = \core\log\TextLogReader::findErrorById($lastId, $errorBase);
+        TestAssert::true($lastFound['found'], 'last line found');
+        TestAssert::same('last-msg', $lastFound['row']['message'], 'last line message');
+        TestAssert::same(1, $lastFound['row']['has_trace'], 'last line has trace');
+
+        $miss = \core\log\TextLogReader::findErrorById($missingId, $errorBase);
+        TestAssert::true($miss['valid'], 'missing id format ok');
+        TestAssert::true($miss['exists'], 'missing id still opens file');
+        TestAssert::false($miss['found'], 'missing id not found');
+        TestAssert::same(null, $miss['row'], 'missing id has no row');
+
+        $noFile = \core\log\TextLogReader::findErrorById('20261216000000-cccccc', $errorBase);
+        TestAssert::true($noFile['valid'], 'other-day id valid');
+        TestAssert::false($noFile['exists'], 'other-day file missing');
+        TestAssert::false($noFile['found'], 'other-day not found');
+
+        $badLookup = \core\log\TextLogReader::findErrorById('../', $errorBase);
+        TestAssert::false($badLookup['valid'], 'invalid id skips lookup');
+        TestAssert::false($badLookup['exists'], 'invalid id does not open file');
+        TestAssert::false($badLookup['found'], 'invalid id not found');
+
+        $newlineLookup = \core\log\TextLogReader::findErrorById($firstId . "\n", $errorBase);
+        TestAssert::false($newlineLookup['valid'], 'newline id does not scan file');
+        TestAssert::false($newlineLookup['found'], 'newline id not found even if file has id');
     } finally {
         textlog_reader_rmdir($spiderBase);
         textlog_reader_rmdir($aiBase);
+        textlog_reader_rmdir($errorBase);
     }
 });

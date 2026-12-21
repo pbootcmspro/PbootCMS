@@ -1,5 +1,14 @@
 *.js linguist-language=PHP
 tests export-ignore
 docs export-ignore
+/composer.json export-ignore
+/composer.lock export-ignore
+/phpunit.xml.dist export-ignore
+/phpcs.xml.dist export-ignore
+/phpstan.neon.dist export-ignore
+/phpstan.neon export-ignore
+/phpstan-baseline.neon export-ignore
+/phpstan export-ignore
+/phpstan/** export-ignore
 docs/guides/** text eol=lf
 *.svg text eol=lf

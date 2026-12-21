@@ -7,7 +7,7 @@ declare(strict_types=1);
  * @covers AiController::ping() OpenSSL/解密失败/Token/截断容错
  *
  * 运行：
- *   php tests/run.php --suite=contract --filter=AiPingPing
+ *   vendor/bin/phpunit --testsuite contract --filter=AiPingPing
  */
 
 if (!defined('TEST_ROOT')) {

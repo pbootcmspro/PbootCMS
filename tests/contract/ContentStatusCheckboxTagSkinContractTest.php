@@ -8,7 +8,7 @@ declare(strict_types=1);
  *
  * Layui 2.13 缺省 lay-skin 为 primary（小方框）；置顶/推荐/头条需显式 tag 以保持块状外观。
  *
- *   php tests/run.php --suite=contract --filter=ContentStatusCheckboxTagSkin
+ *   vendor/bin/phpunit --testsuite contract --filter=ContentStatusCheckboxTagSkin
  */
 
 if (! defined('TEST_ROOT')) {

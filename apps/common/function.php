@@ -8,6 +8,21 @@
  */
 use core\basic\Config;
 
+// 写入后台权限会话，当前区域无效或强制重置时回退到首个可用区域
+function admin_set_auth($auth, $reset_acode = false)
+{
+    session('acodes', $auth->acodes);
+    $acode = session('acode');
+    if ($reset_acode || ! in_array($acode, $auth->acodes)) {
+        session('acode', $auth->acodes ? $auth->acodes[0] : '');
+    }
+    session('rcodes', $auth->rcodes);
+    session('levels', $auth->levels);
+    session('menu_tree', $auth->menus);
+    session('area_map', $auth->area_map);
+    session('area_tree', $auth->area_tree);
+}
+
 // 获取字符串型自动编码
 function get_auto_code($string, $start = '1')
 {
@@ -1348,3 +1363,8 @@ function ai_endpoint_same_host(array $a, array $b)
     return $a['host'] === $b['host'] && (int) $a['port'] === (int) $b['port'];
 }
 
+// 内容写入后的统一入口：目前只整清页面缓存，插件 P1 在这里触发内容事件
+function content_after_write($action, array $ids)
+{
+    purge_runtime_cache(RUN_PATH, 'cache');
+}

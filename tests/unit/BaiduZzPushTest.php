@@ -6,7 +6,7 @@ declare(strict_types=1);
  * @suite unit
  * @covers apps/common/function.php baidu_zz_should_push() get_baidu_zz_result() post_baidu()
  *
- *   php tests/run.php --suite=unit --filter=BaiduZzPush
+ *   vendor/bin/phpunit --testsuite unit --filter=BaiduZzPush
  */
 
 if (! defined('TEST_ROOT')) {

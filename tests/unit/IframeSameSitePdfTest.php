@@ -18,7 +18,7 @@ declare(strict_types=1);
  *
  * 运行：
  *   php tests/unit/IframeSameSitePdfTest.php
- *   php tests/run.php --filter=Iframe
+ *   vendor/bin/phpunit --filter=Iframe
  */
 
 if (!defined('TEST_ROOT')) {

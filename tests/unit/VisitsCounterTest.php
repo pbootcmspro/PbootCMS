@@ -206,6 +206,9 @@ function visits_boot_mysql_or_skip()
     if (! isset($c['type']) || stripos((string) $c['type'], 'sqlite') !== false) {
         return null;
     }
+    if (! test_mysql_dbname_allowed($c['dbname'] ?? '')) {
+        return null;
+    }
 
     // PHP 8.1+ 连接失败抛 mysqli_sql_exception，@ 无法压制，必须 catch 后 SKIP
     try {

@@ -134,17 +134,8 @@ class AreaController extends Controller
             // 执行添加
             $areaBack = admin_back_target(url('/admin/Area/index'));
             if ($this->model->addArea($data)) {
-                if (session('ucode') == '10001') {
-                    $acodes = session('acodes');
-                    $acodes[] = $acode;
-                    session('acodes', $acodes); // 更新管理员管理区域
-                    $model = model('Index');
-                    $areas = $model->getAreas();
-                    session('area_map', get_mapping($areas, 'name', 'acode')); // 更新区域代码名称映射表
-                    session('area_tree', $model->getUserAreaTree($areas, 0, 'acode', 'pcode', 'son', $acodes)); // 更新当前用户的区域树
-                }
                 $this->log('新增数据区域' . $acode . '成功！');
-                path_delete(RUN_PATH . '/config'); // 清理缓存的配置文件
+                purge_runtime_cache(RUN_PATH, 'config'); // 清理缓存的配置文件
                 success('新增成功！', $areaBack);
             } else {
                 $this->log('新增数据区域' . $acode . '失败！');
@@ -194,10 +185,9 @@ class AreaController extends Controller
         }
         
         if ($this->model->delArea($acode)) {
-            path_delete(RUN_PATH . '/config'); // 清理缓存的配置文件
+            purge_runtime_cache(RUN_PATH, 'config'); // 清理缓存的配置文件
             $this->log('删除数据区域' . $acode . '成功！');
-            session_unset();
-            success('删除成功,请重新登录', url('/admin/Index/index'));
+            success('删除成功！', $areaUrl);
         } else {
             $this->log('删除数据区域' . $acode . '失败！');
             error('删除失败，请核对是否为默认区域！', $areaUrl);
@@ -262,17 +252,8 @@ class AreaController extends Controller
             
             // 执行添加
             if ($this->model->modArea($acode, $data)) {
-                if (session('ucode') == '10001') {
-                    $acodes = session('acodes');
-                    $acodes[] = $acode_new;
-                    session('acodes', $acodes); // 更新管理员管理区域
-                    $model = model('Index');
-                    $areas = $model->getAreas();
-                    session('area_map', get_mapping($areas, 'name', 'acode')); // 更新区域代码名称映射表
-                    session('area_tree', $model->getUserAreaTree($areas, 0, 'acode', 'pcode', 'son', $acodes)); // 更新当前用户的区域树
-                }
                 $this->log('修改数据区域' . $acode . '成功！');
-                path_delete(RUN_PATH . '/config'); // 清理缓存的配置文件
+                purge_runtime_cache(RUN_PATH, 'config'); // 清理缓存的配置文件
                 success('修改成功！', admin_back_target($areaUrl));
             } else {
                 if ($this->model->getArea($acode)) {

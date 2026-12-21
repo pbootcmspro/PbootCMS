@@ -1,0 +1,103 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Access to an undefined property app\\admin\\controller\\content\\DeleCacheController\:\:\$blank\.$#'
+			identifier: property.notFound
+			count: 5
+			path: apps/admin/controller/content/DeleCacheController.php
+
+		-
+			message: '#^Access to an undefined property app\\admin\\controller\\content\\SiteController\:\:\$model\.$#'
+			identifier: property.notFound
+			count: 5
+			path: apps/admin/controller/content/SiteController.php
+
+		-
+			message: '#^Call to an undefined static method core\\basic\\Model\:\:tableFields\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: apps/admin/model/content/ExtFieldModel.php
+
+		-
+			message: '#^Call to an undefined static method core\\basic\\Model\:\:tableFields\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: apps/admin/model/content/FormModel.php
+
+		-
+			message: '#^Call to an undefined static method core\\basic\\Model\:\:one\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: apps/admin/model/content/SiteModel.php
+
+		-
+			message: '#^Call to an undefined static method core\\basic\\Model\:\:tableFields\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: apps/admin/model/member/MemberFieldModel.php
+
+		-
+			message: '#^Call to an undefined static method core\\basic\\Model\:\:all\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: apps/admin/model/system/DatabaseModel.php
+
+		-
+			message: '#^Call to an undefined static method core\\basic\\Model\:\:one\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: apps/admin/model/system/DatabaseModel.php
+
+		-
+			message: '#^Call to an undefined static method core\\basic\\Model\:\:query\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 4
+			path: apps/admin/model/system/DatabaseModel.php
+
+		-
+			message: '#^Call to an undefined static method core\\basic\\Model\:\:tableFields\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: apps/api/model/CmsModel.php
+
+		-
+			message: '#^Regex pattern is invalid\: Empty regular expression in pattern\: $#'
+			identifier: regexp.pattern
+			count: 3
+			path: apps/home/controller/IndexController.php
+
+		-
+			message: '#^Call to an undefined static method core\\basic\\Model\:\:tableFields\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: apps/home/model/ParserModel.php
+
+		-
+			message: '#^Method core\\basic\\Model\:\:commit\(\) should return core\\basic\\Model but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: core/basic/Model.php
+
+		-
+			message: '#^Method core\\basic\\Smtp\:\:sendCommand\(\) should return bool but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: core/basic/Smtp.php
+
+		-
+			message: '#^Call to an undefined static method Imagick\:\:queryConfigureOption\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: core/function/file.php
+
+		-
+			message: '#^Function imageavif not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: core/function/file.php
+
+		-
+			message: '#^Function imagecreatefromavif not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: core/function/file.php

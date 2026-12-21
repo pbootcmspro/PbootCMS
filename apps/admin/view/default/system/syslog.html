@@ -6,6 +6,7 @@
 	    <li {if([$log_tab]=='sys')}class="layui-this"{/if} lay-id="t1" data-href="{$sys_tab_url}" onclick="location.href=this.getAttribute('data-href')">系统日志</li>
 	    <li {if([$log_tab]=='spider')}class="layui-this"{/if} lay-id="t2" data-href="{$spider_tab_url}" onclick="location.href=this.getAttribute('data-href')">蜘蛛日志</li>
 	    <li {if([$log_tab]=='ai')}class="layui-this"{/if} lay-id="t3" data-href="{$ai_tab_url}" onclick="location.href=this.getAttribute('data-href')">AI 日志</li>
+	    <li {if([$log_tab]=='error')}class="layui-this"{/if} lay-id="t4" data-href="{$error_tab_url}" onclick="location.href=this.getAttribute('data-href')">错误日志</li>
 	  </ul>
 	  <div class="layui-tab-content">
 	  	   <div class="layui-tab-item {if([$log_tab]=='sys')}layui-show{/if}">
@@ -49,6 +50,11 @@
 	  	   </div>
 	  	   <div class="layui-tab-item {if([$log_tab]=='ai')}layui-show{/if}">
 	  	   		{if([$log_tab]=='ai')}
+	  	   		{include file='system/syslog_text.html'}
+	            {/if}
+	  	   </div>
+	  	   <div class="layui-tab-item {if([$log_tab]=='error')}layui-show{/if}">
+	  	   		{if([$log_tab]=='error')}
 	  	   		{include file='system/syslog_text.html'}
 	            {/if}
 	  	   </div>

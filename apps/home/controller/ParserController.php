@@ -3956,7 +3956,6 @@ class ParserController extends Controller
     public function parserLink($type, $urlname, $pagetype, $scode, $sortfilename, $id = '', $contentfilename = '')
     {
         $url_break_char = $this->config('url_break_char') ?: '_';
-        $url_rule_sort_suffix = $this->config('url_rule_sort_suffix') ? true : null;
         $url_rule_content_path = $this->config('url_rule_content_path') ? true : false;
 
         if ($type == 1 || $pagetype == 'about') {

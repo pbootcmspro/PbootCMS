@@ -6,7 +6,7 @@ declare(strict_types=1);
  * @suite unit
  * @covers tests/scripts/build_login_bg_svg.php login_bg_svg
  *
- * 运行：php tests/run.php --filter=LoginBg
+ * 运行：vendor/bin/phpunit --filter=LoginBg
  * 校验生成脚本输出的 SVG 源图安全可用、不随发布包分发，并检查登录页引用的默认 WebP 的编码和尺寸。
  */
 

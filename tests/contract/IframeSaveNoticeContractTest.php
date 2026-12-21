@@ -7,7 +7,7 @@ declare(strict_types=1);
  * @covers ContentController / SingleController / LabelController 保存成功后调用白名单 sync notice
  *
  * 运行：
- *   php tests/run.php --suite=contract --filter=IframeSaveNotice
+ *   vendor/bin/phpunit --testsuite contract --filter=IframeSaveNotice
  */
 
 if (!defined('TEST_ROOT')) {
@@ -53,6 +53,6 @@ return TestAssert::runSuite(function () {
     $posNext = strpos($modelSrc, 'function getAreaTheme', $posAppend);
     TestAssert::false($posNext === false, 'getAreaTheme found after append');
     $body = substr($modelSrc, $posAppend, $posNext - $posAppend);
-    TestAssert::contains($body, "path_delete(RUN_PATH . '/config')", 'ConfigModel: path_delete config cache');
+    TestAssert::contains($body, "purge_runtime_cache(RUN_PATH, 'config')", 'ConfigModel: purge config cache');
     TestAssert::contains($body, '白名单写入失败', 'ConfigModel: write-fail msg');
 });

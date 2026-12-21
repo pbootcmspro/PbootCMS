@@ -6,11 +6,11 @@ declare(strict_types=1);
  * @suite contract
  * @covers apps/、core/ 不得使用「类型 $param = null」隐式可空写法（PHP 8.4+ E_DEPRECATED）
  *
- * 调试模式错误掩码含 E_DEPRECATED，Basic::errorHandler 会把该级别走入 error() 并 exit()；
- * 菜单/角色/用户 Model 的 mod* 签名在编译期即触发弃用，导致后台三页无法打开。
+ * 调试模式错误掩码含 E_DEPRECATED。Basic::errorHandler 对致命级别以外的错误只记日志、继续执行；
+ * 菜单/角色/用户 Model 的 mod* 签名在编译期即触发弃用，仍不得使用隐式可空写法。
  *
  * 运行：
- *   php tests/run.php --suite=contract --filter=ImplicitNullableParam
+ *   vendor/bin/phpunit --testsuite contract --filter=ImplicitNullableParam
  */
 
 if (! defined('TEST_ROOT')) {

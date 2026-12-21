@@ -8,10 +8,18 @@
  */
 namespace core\basic;
 
+use core\log\LogError;
+
 class Basic
 {
 
     protected static $models = array();
+
+    const FATAL_LEVELS = E_ERROR | E_RECOVERABLE_ERROR | E_CORE_ERROR | E_COMPILE_ERROR | E_USER_ERROR;
+
+    private static $loggedErrors = array();
+
+    private static $reporting = false;
 
     // 实现类文件自动加载
     public static function autoLoad($className)
@@ -30,7 +38,7 @@ class Basic
             $class_file = CORE_PATH . '/basic/' . $className . '.php';
         }
         if (! file_exists($class_file)) {
-            error('自动加载类文件时发生错误，类名【' . $className . '】，文件：【' . $class_file . '】');
+            return;
         }
         require $class_file;
     }
@@ -38,64 +46,119 @@ class Basic
     // 自定义错误函数
     public static function errorHandler($errno, $errstr, $errfile, $errline)
     {
-        if (! (error_reporting() & $errno)) {
-            // 如果这个错误类型没有包含在error_reporting里，如加了@的错误则不报告
+        if (self::$reporting) {
+            return true;
+        }
+        if (! ($errno & self::FATAL_LEVELS) && ! (error_reporting() & $errno)) {
+            // 非致命错误没有包含在error_reporting里，如加了@的错误则不报告
             return;
         }
-        switch ($errno) {
-            case E_ERROR:
-                $err_level = 'ERROR';
-                break;
-            case E_WARNING:
-                $err_level = 'WARNING';
-                break;
-            case E_PARSE:
-                $err_level = 'PARSE';
-                break;
-            case E_NOTICE:
-                $err_level = 'NOTICE';
-                break;
-            case E_RECOVERABLE_ERROR:
-            case E_CORE_ERROR:
-            case E_COMPILE_ERROR:
-            case E_USER_ERROR:
-                $err_level = 'FATAL ERROR';
-                break;
-            default:
-                $err_level = 'UNKNOW';
-                break;
+        // 日志只记10层，加上要去掉的本函数共取11层
+        $frames = array_slice(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 11), 1);
+        if ($errno & self::FATAL_LEVELS) {
+            self::report(self::levelName($errno), $errstr, $errfile, $errline, $frames);
+            return true;
         }
-        $info = "<h3>$err_level:</h3>\n";
-        $info .= "<p><b>Code:</b> $errno;</p>\n";
-        $info .= "<p><b>Desc:</b> $errstr;</p>\n";
-        $info .= "<p><b>File:</b> $errfile;</p>\n";
-        $info .= "<p><b>Line:</b> $errline;</p>\n";
-
-        if ($err_level == 'WARNING' || $err_level == 'NOTICE') {
-            echo $info;
-        } else {
-            error($info);
+        $key = $errno . '|' . $errfile . '|' . $errline;
+        if (! isset(self::$loggedErrors[$key])) {
+            self::$loggedErrors[$key] = true;
+            self::writeErrorLog(self::levelName($errno), $errstr, $errfile, $errline, $frames);
         }
+        return true;
     }
 
     // 异常捕获
     public static function exceptionHandler($exception)
     {
-        error("程序运行异常: " . $exception->getMessage() . "，位置：" . $exception->getFile() . '，第' . $exception->getLine() . '行。');
+        self::report('EXCEPTION', get_class($exception) . ': ' . $exception->getMessage(), $exception->getFile(), $exception->getLine(), $exception->getTrace());
     }
 
     // 致命错误捕获
     public static function shutdownFunction()
     {
-        $error = error_get_last();
-        define('E_FATAL', E_ERROR | E_RECOVERABLE_ERROR | E_CORE_ERROR | E_COMPILE_ERROR | E_USER_ERROR);
-        if ($error && ($error["type"] === ($error["type"] & E_FATAL))) {
-            $errno = $error["type"];
-            $errstr = $error["message"];
-            $errfile = $error["file"];
-            $errline = $error["line"];
-            self::errorHandler($errno, $errstr, $errfile, $errline);
+        if (self::$reporting) {
+            return;
         }
+        $error = error_get_last();
+        if ($error && ($error['type'] & self::FATAL_LEVELS)) {
+            if (strpos($error['message'], 'Allowed memory size') !== false) {
+                @ini_set('memory_limit', (string) (memory_get_usage(true) + 32 * 1024 * 1024));
+            }
+            self::report(self::levelName($error['type']), $error['message'], $error['file'], $error['line'], array());
+        }
+    }
+
+    private static function report($level, $message, $file, $line, array $frames)
+    {
+        if (self::$reporting) {
+            return;
+        }
+        self::$reporting = true;
+        $id = self::writeErrorLog($level, $message, $file, $line, $frames);
+        $debug = false;
+        try {
+            $debug = Config::get('debug');
+        } catch (\Throwable $e) {
+            $debug = false;
+        }
+        if ($debug) {
+            $info = '<h3>' . self::escapeError($level) . ":</h3>\n";
+            $info .= '<p><b>Desc:</b> ' . self::escapeError($message) . ";</p>\n";
+            $info .= '<p><b>File:</b> ' . self::escapeError($file) . ";</p>\n";
+            $info .= '<p><b>Line:</b> ' . self::escapeError($line) . ";</p>\n";
+            $info .= '<p><b>Id:</b> ' . self::escapeError($id) . ";</p>\n";
+        } else {
+            $info = '系统运行错误，请稍后重试或联系管理员！错误编号：' . $id;
+        }
+        error($info);
+    }
+
+    // 写错误日志并返回编号；日志类无法载入时（如升级中途缺文件）改写PHP错误日志
+    private static function writeErrorLog($level, $message, $file, $line, array $frames)
+    {
+        try {
+            return LogError::write($level, $message, $file, $line, $frames);
+        } catch (\Throwable $e) {
+            $id = date('YmdHis') . '-' . substr(md5(uniqid('', true)), 0, 6);
+            $text = $id . ' ' . $level . ' ' . $file . ':' . $line . ' ' . $message;
+            @error_log('[PbootCMS][error] ' . str_replace(array("\r", "\n", "\t"), ' ', $text));
+            return $id;
+        }
+    }
+
+    private static function levelName($errno)
+    {
+        switch ($errno) {
+            case E_ERROR:
+                return 'ERROR';
+            case E_CORE_ERROR:
+                return 'CORE_ERROR';
+            case E_COMPILE_ERROR:
+                return 'COMPILE_ERROR';
+            case E_USER_ERROR:
+                return 'USER_ERROR';
+            case E_RECOVERABLE_ERROR:
+                return 'RECOVERABLE_ERROR';
+            case E_WARNING:
+                return 'WARNING';
+            case E_NOTICE:
+                return 'NOTICE';
+            case E_DEPRECATED:
+                return 'DEPRECATED';
+            case E_USER_WARNING:
+                return 'USER_WARNING';
+            case E_USER_NOTICE:
+                return 'USER_NOTICE';
+            case E_USER_DEPRECATED:
+                return 'USER_DEPRECATED';
+            default:
+                return 'UNKNOWN';
+        }
+    }
+
+    private static function escapeError($value)
+    {
+        return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     // 会话处理程序设置

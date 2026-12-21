@@ -10,7 +10,7 @@ declare(strict_types=1);
  * 未限制协议时 cURL 读取本地文件并把内容拼进报错返回后台（#315）。
  *
  * 运行：
- *   php tests/run.php --suite=contract --filter=AiHttpProtocol
+ *   vendor/bin/phpunit --testsuite contract --filter=AiHttpProtocol
  */
 
 if (!defined('TEST_ROOT')) {

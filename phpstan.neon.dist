@@ -1,0 +1,16 @@
+includes:
+    - phpstan-baseline.neon
+
+parameters:
+    phpVersion: 70400
+    level: 0
+    paths:
+        - apps
+        - core
+    excludePaths:
+        analyse:
+            - core/extend
+        analyseAndScan:
+            - core/basic/Kernel.php
+    scanFiles:
+        - phpstan/stubs/Kernel.php

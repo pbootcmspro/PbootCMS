@@ -103,7 +103,9 @@ return TestAssert::runSuite(function () {
 
     $area = file_get_contents(APP_PATH . '/admin/controller/system/AreaController.php');
     $areaDel = save_return_method_body($area, 'function del(');
-    TestAssert::contains($areaDel, "url('/admin/Index/index')", 'area delete still forces re-login');
+    TestAssert::contains($areaDel, "success('删除成功！', \$areaUrl)", 'area delete returns to area list');
+    TestAssert::notContains($areaDel, 'session_unset()', 'area delete does not clear session');
+    TestAssert::notContains($areaDel, "url('/admin/Index/index')", 'area delete does not force re-login');
 
     $site = file_get_contents(APP_PATH . '/admin/controller/content/SiteController.php');
     TestAssert::contains($site, "url('/admin/Site/index')", 'site save returns to site page');
@@ -180,7 +182,7 @@ return TestAssert::runSuite(function () {
     $userModel = file_get_contents(APP_PATH . '/admin/model/system/UserModel.php');
     $modUser = save_return_method_body($userModel, 'function modUser(');
     TestAssert::contains($modUser, 'getUser($ucode)', 'modUser refuses missing user before role write');
-    TestAssert::true(strpos($modUser, 'getUser($ucode)') < strpos($modUser, 'addUserRole'), 'modUser existence check precedes addUserRole');
+    TestAssert::true(strpos($modUser, 'getUser($ucode)') < strpos($modUser, 'syncUserRole'), 'modUser existence check precedes syncUserRole');
 
     $index = file_get_contents(APP_PATH . '/admin/controller/IndexController.php');
     $ucenter = save_return_method_body($index, 'function ucenter(');

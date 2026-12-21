@@ -121,14 +121,12 @@ class UserModel extends Model
         }
         $result = parent::table('ay_user')->where("ucode='$ucode'")->update($data);
         if (is_array($roles)) {
-            $this->delUserRole($ucode);
-            if ($roles) {
-                if (array_key_exists('ucode', $data)) {
-                    $ucode = $data['ucode'];
-                }
-                if ($ucode != '10001') {
-                    $this->addUserRole($ucode, $roles);
-                }
+            $newcode = array_key_exists('ucode', $data) ? $data['ucode'] : $ucode;
+            if ($newcode != '10001') {
+                $this->syncUserRole($newcode, $roles);
+            }
+            if ($newcode != $ucode) {
+                $this->delUserRole($ucode);
             }
             return true;
         }
@@ -163,9 +161,23 @@ class UserModel extends Model
             ->insert();
     }
 
-    // 删除用户角色关联数据
-    private function delUserRole($ucode)
+    private function delUserRole($ucode, array $keep = array())
     {
-        return parent::table('ay_user_role')->where("ucode='$ucode' AND ucode<>10001")->delete();
+        $model = parent::table('ay_user_role')->where("ucode='$ucode' AND ucode<>10001");
+        if ($keep) {
+            $model->notIn('rcode', $keep);
+        }
+        return $model->delete();
+    }
+
+    private function syncUserRole($ucode, array $roles)
+    {
+        $roles = array_values(array_unique($roles));
+        $exists = parent::table('ay_user_role')->where("ucode='$ucode'")->column('rcode');
+        $add = array_values(array_diff($roles, $exists));
+        if ($add) {
+            $this->addUserRole($ucode, $add);
+        }
+        return $this->delUserRole($ucode, $roles);
     }
 }

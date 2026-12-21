@@ -23,21 +23,17 @@ class AdminController extends Controller
         
         // 检测登录，未登录跳转登录页面，已登录执行数据处理
         if ($this->checkLogin()) {
+            $this->refreshAuth();
             // 权限检测
             $this->checkLevel();
             $this->not_clean_session();
             $this->getSecondMenu(); // 获取同级菜单
             $this->assign('menu_tree', session('menu_tree')); // 注入菜单树
             
-            if (session('area_tree')) {
-                $area_html = make_area_Select(session('area_tree'), session('acode'));
-                $this->assign('area_html', $area_html);
-                if (count(session('area_tree')) == 1) {
-                    $this->assign('one_area', true);
-                }
-            } else {
-                session_unset();
-                error('您账号的区域权限设置有误，无法正常登录！', url('/admin/Index/index'), 10);
+            $area_html = make_area_Select(session('area_tree'), session('acode'));
+            $this->assign('area_html', $area_html);
+            if (count(session('area_tree')) == 1) {
+                $this->assign('one_area', true);
             }
             
             // 内容模型菜单注入
@@ -110,6 +106,20 @@ class AdminController extends Controller
 			create_file(RUN_PATH . '/archive/session_ticket.php', "<?php exit();?>" . $start_str, true);
 		}
 	}
+    private function refreshAuth()
+    {
+        $auth = model('admin.Index')->getUserAuth(session('ucode'));
+        if (! $auth) {
+            session_unset();
+            error('您的账号已被禁用或删除，请联系管理员！', url('/admin/Index/index'));
+        }
+        admin_set_auth($auth);
+        if (! $auth->area_tree) {
+            session_unset();
+            error('您账号的区域权限设置有误，无法正常登录！', url('/admin/Index/index'), 10);
+        }
+    }
+
     // 后台用户登录状态检查
     private function checkLogin()
     {

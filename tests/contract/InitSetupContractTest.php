@@ -21,10 +21,9 @@ return TestAssert::runSuite(function () {
         TestAssert::notContains($src, 'ensureInstallLock', $file . ' has no lock backfill');
     }
 
-    echo "=== checkPHP 仍是 7.0 ===\n";
+    echo "=== checkApp 一次列出全部缺失项（checkPHP 见 PhpVersionHintContractTest）===\n";
     $check = file_get_contents(CORE_PATH . '/basic/Check.php');
     TestAssert::false($check === false, 'Check.php readable');
-    TestAssert::contains($check, "version_compare(phpversion(),'7.0.0','<')", 'checkPHP keeps 7.0');
     TestAssert::contains($check, "implode('<br>', \$miss)", 'checkApp reports the full list once');
 
     $source = file_get_contents(APP_PATH . '/admin/controller/IndexController.php');

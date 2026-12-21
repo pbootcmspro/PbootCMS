@@ -1,3 +1,18 @@
+{if([$text_tab]=='error')}
+<form action="{url./admin/Syslog/index}" method="get" class="layui-form" style="margin-bottom:15px;">
+	<div class="layui-form-item nospace">
+		{$pathinfo}
+		<input type="hidden" name="tab" value="error">
+		<div class="layui-input-inline" style="width:280px;">
+			<input type="text" name="code" value="{$text_code}" placeholder="输入错误页上的编号" class="layui-input" autocomplete="off">
+		</div>
+		<div class="layui-input-inline">
+			<button class="layui-btn" lay-submit>按编号查找</button>
+		</div>
+	</div>
+</form>
+{/if}
+
 <form action="{url./admin/Syslog/index}" method="get" class="layui-form">
 	<div class="layui-form-item nospace">
 		{$pathinfo}
@@ -23,6 +38,20 @@
     </div>
 </form>
 
+{if([$text_searching])}
+	{if([$text_code_invalid])}
+	<p class="layui-word-aux">编号格式不正确</p>
+	{else}
+		{if([$text_code_notfound])}
+		<p class="layui-word-aux">未找到编号为 {$text_code} 的错误记录。如果当时日志文件不可写、日志类缺失，或写日志途中超时、内存耗尽，这条错误会记在 PHP 错误日志（error_log）中，请在服务器的 PHP 错误日志里按编号搜索。</p>
+		{else}
+		{include file='system/syslog_error_table.html'}
+		{if([$text_code_day_url])}
+		<p><a class="layui-btn layui-btn-sm layui-btn-primary" href="{$text_code_day_url}">查看当天日志</a></p>
+		{/if}
+		{/if}
+	{/if}
+{else}
 {if([$text_date_invalid])}
 <p class="layui-word-aux" style="margin-bottom:10px;">日期参数无效</p>
 {else}
@@ -70,6 +99,9 @@
                 </tbody>
             </table>
             {else}
+            	{if([$text_tab]=='error')}
+		{include file='system/syslog_error_table.html'}
+            	{else}
   	   		<table class="layui-table">
             	<thead>
                     <tr>
@@ -98,8 +130,10 @@
                     {/foreach}
                 </tbody>
             </table>
+            	{/if}
             {/if}
         {/if}
 	{/if}
 	{/if}
+{/if}
 {/if}

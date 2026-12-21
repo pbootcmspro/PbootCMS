@@ -65,6 +65,13 @@ class IndexController extends Controller
 
         $this->assign('dbsecurity', $dbsecurity);
 
+        // 程序已升级而数据库结构落后时提示超级管理员执行，不自动执行
+        $schema_pending = '';
+        if (session('ucode') == '10001') {
+            $schema_pending = implode('、', array_map('basename', model('admin.system.Schema')->pending()));
+        }
+        $this->assign('schema_pending', $schema_pending);
+
         if (!session('pwsecurity')) {
             location(url('/admin/Index/ucenter'));
         }
@@ -161,18 +168,7 @@ class IndexController extends Controller
                 session('pwsecurity', true);
             }
 
-            session('acodes', $login->acodes); // 用户管理区域
-            if ($login->acodes) { // 当前显示区域
-                session('acode', $login->acodes[0]);
-            } else {
-                session('acode', '');
-            }
-
-            session('rcodes', $login->rcodes); // 用户角色代码表
-            session('levels', $login->levels); // 用户权限URL列表
-            session('menu_tree', $login->menus); // 菜单树
-            session('area_map', $login->area_map); // 区域代码名称映射表
-            session('area_tree', $login->area_tree); // 用户区域树
+            admin_set_auth($login->auth, true);
 
             $this->log('登录成功!');
             json(1, url('admin/Index/home'));
@@ -517,7 +513,7 @@ class IndexController extends Controller
 
     private function initEnv()
     {
-        $phpOk = version_compare(PHP_VERSION, '7.4.0', '>=');
+        $phpOk = PHP_VERSION_ID >= 70400;
         $sqliteOk = extension_loaded('sqlite3') || extension_loaded('pdo_sqlite');
         $mysqliOk = extension_loaded('mysqli');
         $file = CONF_PATH . '/database.php';
@@ -540,7 +536,7 @@ class IndexController extends Controller
             'items' => array(
                 (object) array(
                     'name' => 'PHP 版本',
-                    'note' => $phpOk ? ('当前 ' . PHP_VERSION) : ('当前 ' . PHP_VERSION . '，建议不低于 7.4。'),
+                    'note' => '当前 ' . PHP_VERSION . (PHP_VERSION_ID < 80400 ? '，推荐升级到 8.4。' : ''),
                     'ok' => $phpOk
                 ),
                 (object) array(
@@ -714,7 +710,7 @@ class IndexController extends Controller
         $conn->close();
         flock($fp, LOCK_UN);
         fclose($fp);
-        path_delete(RUN_PATH . '/config');
+        purge_runtime_cache(RUN_PATH, 'config');
         $logUser = session('username');
         session_unset();
         $this->writeSwitchLog($logUser);

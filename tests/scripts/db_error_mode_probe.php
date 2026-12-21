@@ -49,6 +49,7 @@ defined('SITE_DIR') || define('SITE_DIR', '');
 defined('CORE_DIR') || define('CORE_DIR', '/core');
 defined('APP_VERSION') || define('APP_VERSION', 'test');
 defined('RELEASE_TIME') || define('RELEASE_TIME', '0');
+probe_artifact(RUN_PATH);
 if (! is_dir(RUN_PATH)) {
     @mkdir(RUN_PATH, 0777, true);
 }
@@ -68,6 +69,12 @@ use core\basic\Config as AppConfig;
 function probe_print($key, $value)
 {
     echo $key . '=' . $value . "\n";
+}
+
+/** 产物创建前声明，由父进程 db_run_probe() 在子进程退出后删除 */
+function probe_artifact($path)
+{
+    fwrite(STDOUT, 'PROBE_ARTIFACT=' . $path . "\n");
 }
 
 function probe_reflect_failsoft($class)
@@ -91,7 +98,9 @@ function probe_set_debug($enabled)
 
 function probe_boot_sqlite_for_sql()
 {
-    $path = db_boot_sqlite('probe_' . getmypid());
+    $label = 'probe_' . getmypid();
+    probe_artifact(ROOT_PATH . db_sqlite_test_rel($label));
+    $path = db_boot_sqlite($label);
     if ($path === null) {
         probe_print('SKIP', 'sqlite3 unavailable');
         exit(0);
@@ -112,8 +121,10 @@ switch ($mode) {
         probe_set_debug(false);
         \core\database\Sqlite::setFailSoft(false);
         // 避免 error_log 落到 stderr 污染对外文案断言
+        $logFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'pboot_sql_hard_' . getmypid() . '.log';
+        probe_artifact($logFile);
         ini_set('log_errors', '1');
-        ini_set('error_log', sys_get_temp_dir() . '/pboot_sql_hard_' . getmypid() . '.log');
+        ini_set('error_log', $logFile);
         // 应 error()+exit，下面两行不应执行
         $db->amd('UPDATE ay_notable_xyz SET x=1');
         probe_print('UNEXPECTED_SURVIVE', '1');
@@ -132,8 +143,10 @@ switch ($mode) {
     case 'sql_error_after_soft':
         $db = probe_boot_sqlite_for_sql();
         probe_set_debug(false);
+        $logFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'pboot_sql_after_' . getmypid() . '.log';
+        probe_artifact($logFile);
         ini_set('log_errors', '1');
-        ini_set('error_log', sys_get_temp_dir() . '/pboot_sql_after_' . getmypid() . '.log');
+        ini_set('error_log', $logFile);
         \core\database\Sqlite::setFailSoft(true);
         $db->amd('UPDATE ay_notable_xyz SET x=1');
         \core\database\Sqlite::setFailSoft(false);
@@ -146,6 +159,7 @@ switch ($mode) {
         $debugOn = isset($argv[2]) && (string) $argv[2] === '1';
         $asAjax = isset($argv[3]) && (string) $argv[3] === 'ajax';
         $logFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'pboot_sql_err_' . getmypid() . '.log';
+        probe_artifact($logFile);
         @unlink($logFile);
         ini_set('log_errors', '1');
         ini_set('error_log', $logFile);
@@ -284,6 +298,7 @@ switch ($mode) {
         // 父路径是普通文件，无法在其下建库 → PDOException → error()
         $blockerRel = '/data/pdo_sqlite_block_' . getmypid();
         $blockerAbs = ROOT_PATH . $blockerRel;
+        probe_artifact($blockerAbs);
         @unlink($blockerAbs);
         if (! is_dir(dirname($blockerAbs))) {
             mkdir(dirname($blockerAbs), 0777, true);
@@ -334,7 +349,9 @@ switch ($mode) {
         exit(0);
 
     case 'pdo_errmode':
-        $path = db_boot_pdo_sqlite('errmode_' . getmypid());
+        $label = 'errmode_' . getmypid();
+        probe_artifact(ROOT_PATH . db_pdo_sqlite_test_rel($label));
+        $path = db_boot_pdo_sqlite($label);
         if ($path === null) {
             probe_print('SKIP', 'pdo_sqlite unavailable');
             exit(0);

@@ -115,6 +115,7 @@ class MenuController extends Controller
             if (! $url) {
                 $url = '/' . M . '/' . $mcode . '/index';
             }
+            $this->checkMenuUrlLength($url);
             
             // 构建数据
             $data = array(
@@ -232,6 +233,7 @@ class MenuController extends Controller
             if (! $url) {
                 $url = '/' . M . '/' . $mcode . '/index';
             }
+            $this->checkMenuUrlLength($url);
             
             // 构建数据
             $data = array(
@@ -275,5 +277,26 @@ class MenuController extends Controller
             // 显示
             $this->display('system/menu.html');
         }
+    }
+
+    private function checkMenuUrlLength($url)
+    {
+        $info = $this->menuUrlLengthError($url);
+        if ($info !== null) {
+            alert_back($info);
+        }
+    }
+
+    private function menuUrlLengthError($url)
+    {
+        if (mb_strlen($url) > 255) {
+            return '菜单地址不能超过255个字符！';
+        }
+        $pos = get_strpos($url, '/', 3);
+        // 20 为 ay_type.value 的 varchar(20) 长度：按钮权限值 = 第 3 个 / 之前的前缀 + ay_type.value
+        if ($pos !== false && mb_strlen(substr($url, 0, $pos + 1)) + 20 > 255) {
+            return '菜单地址前缀过长，拼接按钮权限后不能超过255个字符！';
+        }
+        return null;
     }
 }

@@ -9,7 +9,7 @@ declare(strict_types=1);
  *
  * 运行：
  *   php tests/unit/UeditorImageAltTest.php
- *   php tests/run.php --filter=UeditorImageAlt
+ *   vendor/bin/phpunit --filter=UeditorImageAlt
  */
 
 if (!defined('TEST_ROOT')) {

@@ -299,6 +299,7 @@ class ContentSortController extends Controller
         if (! ! $list = post('list')) {
             if ($this->model->delSortList($list)) {
                 $this->log('批量删除栏目成功！');
+                content_after_write('sort_cascade', array());
                 success('批量删除成功！', $back);
             } else {
                 $this->log('批量删除栏目失败！');
@@ -311,6 +312,7 @@ class ContentSortController extends Controller
         }
         if ($this->model->delSort($scode)) {
             $this->log('删除数据内容栏目' . $scode . '成功！');
+            content_after_write('sort_cascade', array());
             success('删除成功！', $back);
         } else {
             $this->log('删除数据内容栏目' . $scode . '失败！');
@@ -473,6 +475,7 @@ class ContentSortController extends Controller
                 if ($type == 1) {
                     if ($outlink) {
                         $this->model->delContent($scode);
+                        content_after_write('sort_outlink', array());
                     } elseif (! $this->model->findContent($scode)) {
                         $this->addSingle($scode, $name);
                     }
@@ -567,6 +570,7 @@ class ContentSortController extends Controller
         
         // 执行添加
         if ($this->model->addSingle($data)) {
+            content_after_write('add', array());
             return true;
         } else {
             return false;

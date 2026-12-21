@@ -6,7 +6,8 @@ declare(strict_types=1);
  * @suite unit
  * @covers upgrade_apply_file_copies()
  * @covers UpgradeController update() version.php 延后写入
- * @covers UpgradeController sortSqlsByVersion() 升级 SQL 按版本序执行
+ * @covers UpgradeController update() 先放入脚本并执行，再替换其他文件
+ * @covers SchemaModel sortSqlsByVersion() 升级 SQL 按版本序执行
  */
 
 if (!defined('TEST_ROOT')) {
@@ -27,11 +28,23 @@ return TestAssert::runSuite(function () {
     TestAssert::true(upgrade_is_version_status_file('apps/common/version.php'), 'matches without leading slash');
     TestAssert::false(upgrade_is_version_status_file('/apps/common/version.php.bak'), 'rejects backup name');
 
+    echo "=== update() 先放入脚本并按账本执行，再替换其他文件 ===\n";
+
+    $posScripts = strpos($upgrade, 'foreach ($sqls as $value)');
+    $posRun = strpos($upgrade, '$rs = $schema->run();');
+    $posFiles = strpos($upgrade, 'foreach ($files as $value)');
+    $posVersion = strpos($upgrade, 'foreach ($versionFiles as $value)');
+    TestAssert::true($posScripts !== false && $posRun !== false && $posFiles !== false && $posVersion !== false, 'update() steps located');
+    TestAssert::true($posScripts < $posRun && $posRun < $posFiles && $posFiles < $posVersion, 'scripts copied, then run(), then files, then version.php');
+    TestAssert::contains($upgrade, "glob(RUN_PATH . '/upgrade/script/*.sql')", 'downloaded scripts are applied even if unchecked');
+    TestAssert::notContains($upgrade, 'compareVersion', 'check() no longer filters scripts by program version');
+    TestAssert::notContains($upgrade, 'get_db_type()', 'check() no longer filters scripts by database type');
+
     echo "=== 升级 SQL 按版本段排序而非字符串序 ===\n";
 
-    TestAssert::contains($upgrade, '$sqls = $this->sortSqlsByVersion($sqls);', 'update() uses version sort');
-    require_once APP_PATH . '/admin/controller/system/UpgradeController.php';
-    $ref = new ReflectionClass('app\\admin\\controller\\system\\UpgradeController');
+    require_once CORE_PATH . '/basic/Model.php';
+    require_once APP_PATH . '/admin/model/system/SchemaModel.php';
+    $ref = new ReflectionClass('app\\admin\\model\\system\\SchemaModel');
     $sort = $ref->getMethod('sortSqlsByVersion');
     if (PHP_VERSION_ID < 80100) {
         $sort->setAccessible(true);

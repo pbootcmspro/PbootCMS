@@ -101,6 +101,7 @@ if (Config::get('debug')) {
     ini_set('display_errors', 1); // 开启显示错误
     error_reporting(E_ALL ^ E_WARNING ^ E_NOTICE);
 } else {
+    @ini_set('display_errors', '0');
     error_reporting(E_ERROR);
 }
 

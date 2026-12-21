@@ -2,6 +2,9 @@
 
 require dirname(__DIR__) . '/bootstrap.php';
 require CORE_PATH . '/basic/Response.php';
+require CORE_PATH . '/function/file.php';
+require APP_PATH . '/common/function.php';
+defined('RUN_PATH') || define('RUN_PATH', sys_get_temp_dir() . '/pboot_admin_sort_ajax_' . getmypid());
 
 $controller = isset($argv[1]) ? $argv[1] : '';
 if (! in_array($controller, array('Content', 'ContentSort', 'Slide', 'Link'), true)) {

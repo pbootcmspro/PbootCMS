@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * @suite unit
- * @covers static/backup/sql/pbootcms.sql 与 data/pbootcms.db 的表、列、菜单种子一致
+ * @covers static/backup/sql/pbootcms.sql 与 data/pbootcms.db 的表、列、菜单种子一致，结构版本账本与 script/ 一致
  */
 
 if (!defined('TEST_ROOT')) {
@@ -86,6 +86,39 @@ return TestAssert::runSuite(function () {
     sort($sqlActions);
     TestAssert::true(count($sqlActions) > 0, 'SQL menu actions parsed');
     TestAssert::same($sqlActions, $sqliteActions, 'ay_menu_action natural keys match');
+
+    echo "=== 结构版本账本等于 script/ 下对应库的最大脚本版本 ===\n";
+    $latest = array('mysql' => '0', 'sqlite' => '0');
+    foreach (glob(ROOT_PATH . 'script/*-update.sql') as $file) {
+        if (preg_match('/^(mysql|sqlite)-([\d\.]+)-update\.sql$/', basename($file), $m) && version_compare($m[2], $latest[$m[1]], '>')) {
+            $latest[$m[1]] = $m[2];
+        }
+    }
+    TestAssert::false($latest['mysql'] === '0', 'mysql scripts found');
+    TestAssert::false($latest['sqlite'] === '0', 'sqlite scripts found');
+    TestAssert::same(1, preg_match_all("/^\('\d+','schema_version','([^']*)'/m", $dump, $ledger), 'pbootcms.sql has one schema_version row');
+    TestAssert::same($latest['mysql'], $ledger[1][0], 'pbootcms.sql schema_version');
+    $rows = $pdo->query("SELECT value FROM ay_config WHERE name='schema_version'")->fetchAll(PDO::FETCH_COLUMN);
+    TestAssert::same(array($latest['sqlite']), $rows, 'pbootcms.db has one schema_version row');
+
+    echo "=== 权限地址列不短于菜单地址列（MySQL 种子）===\n";
+    $mysqlVarcharLength = function ($table, $column) use ($creates) {
+        foreach ($creates as $create) {
+            if ($create[1] === $table && preg_match('/^\s*`' . $column . '`\s+varchar\((\d+)\)/m', $create[2], $m)) {
+                return (int) $m[1];
+            }
+        }
+        return 0;
+    };
+    $menuUrlLength = $mysqlVarcharLength('ay_menu', 'url');
+    $roleLevelLength = $mysqlVarcharLength('ay_role_level', 'level');
+    TestAssert::true($menuUrlLength > 0 && $roleLevelLength > 0, 'MySQL seed ay_menu.url and ay_role_level.level lengths parsed');
+    TestAssert::true($roleLevelLength >= $menuUrlLength, 'ay_role_level.level is not shorter than ay_menu.url');
+    TestAssert::same(255, $menuUrlLength, 'ay_menu.url is varchar(255)');
+    TestAssert::same(255, $roleLevelLength, 'ay_role_level.level is varchar(255)');
+
+    echo "=== MySQL 种子不含零值日期（严格 sql_mode 下会导致改列失败）===\n";
+    TestAssert::false(strpos($dump, '0000-00-00') !== false, 'pbootcms.sql has no zero datetime');
 
     echo "=== 默认管理员仍是初始口令 ===\n";
     $password = $pdo->query("SELECT password FROM ay_user WHERE ucode='10001'")->fetchColumn();

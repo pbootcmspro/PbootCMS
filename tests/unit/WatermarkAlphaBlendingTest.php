@@ -11,7 +11,7 @@ if (! function_exists('watermark_img')) {
     require dirname(__DIR__) . '/bootstrap_upload.php';
 }
 
-exit(TestAssert::runSuite(function () {
+return TestAssert::runSuite(function () {
     if (! function_exists('imagecreatetruecolor') || ! function_exists('imagepng')) {
         echo "SKIP: GD PNG unavailable\n";
         return;
@@ -101,4 +101,4 @@ exit(TestAssert::runSuite(function () {
 
     @unlink($watermark);
     @rmdir($tmpdir);
-}));
+});

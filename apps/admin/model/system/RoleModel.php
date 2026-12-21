@@ -86,32 +86,29 @@ class RoleModel extends Model
     // 修改角色资料
     public function modRole($rcode, $data, $acodes = null, $levels = null)
     {
+        if (! $this->checkRole("rcode='$rcode'")) {
+            return 0;
+        }
         $result = parent::table('ay_role')->where("rcode='$rcode'")
             ->autoTime()
             ->update($data);
-        if ($result) {
+        $newcode = array_key_exists('rcode', $data) ? $data['rcode'] : $rcode;
+        if (is_array($acodes)) {
+            $this->syncRoleArea($newcode, $acodes);
+        }
+        if (is_array($levels)) {
+            $this->syncRoleLevel($newcode, $levels);
+        }
+        if ($newcode != $rcode) {
+            $this->modUserRole($rcode, "rcode='" . $newcode . "'");
             if (is_array($acodes)) {
                 $this->delRoleArea($rcode);
             }
-            
             if (is_array($levels)) {
                 $this->delRoleLevel($rcode);
             }
-            
-            if (array_key_exists('rcode', $data)) {
-                if ($rcode != $data['rcode']) {
-                    $this->modUserRole($rcode, "rcode='" . $data['rcode'] . "'");
-                    $rcode = $data['rcode'];
-                }
-            }
-            if ($acodes) {
-                $this->addRoleArea($rcode, $acodes);
-            }
-            if ($levels) {
-                $this->addRoleLevel($rcode, $levels);
-            }
         }
-        return $result;
+        return $result ? $result : true;
     }
 
     // 获取角色的区域数据
@@ -128,10 +125,23 @@ class RoleModel extends Model
             ->insert();
     }
 
-    // 删除角色区域关联数据
-    private function delRoleArea($rcode)
+    private function delRoleArea($rcode, array $keep = array())
     {
-        return parent::table('ay_role_area')->where("rcode='$rcode'")->delete();
+        $model = parent::table('ay_role_area')->where("rcode='$rcode'");
+        if ($keep) {
+            $model->notIn('acode', $keep);
+        }
+        return $model->delete();
+    }
+
+    private function syncRoleArea($rcode, array $acodes)
+    {
+        $acodes = array_values(array_unique($acodes));
+        $add = array_values(array_diff($acodes, $this->getRoleArea($rcode)));
+        if ($add) {
+            $this->addRoleArea($rcode, $add);
+        }
+        return $this->delRoleArea($rcode, $acodes);
     }
 
     // 获取角色的权限数据
@@ -148,10 +158,23 @@ class RoleModel extends Model
             ->insert();
     }
 
-    // 删除角色权限关联数据
-    private function delRoleLevel($rcode)
+    private function delRoleLevel($rcode, array $keep = array())
     {
-        return parent::table('ay_role_level')->where("rcode='$rcode'")->delete();
+        $model = parent::table('ay_role_level')->where("rcode='$rcode'");
+        if ($keep) {
+            $model->notIn('level', $keep);
+        }
+        return $model->delete();
+    }
+
+    private function syncRoleLevel($rcode, array $levels)
+    {
+        $levels = array_values(array_unique($levels));
+        $add = array_values(array_diff($levels, $this->getRoleLevel($rcode)));
+        if ($add) {
+            $this->addRoleLevel($rcode, $add);
+        }
+        return $this->delRoleLevel($rcode, $levels);
     }
 
     // 删除角色用户关联数据

@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<ruleset name="PbootCMS">
+    <description>PHP 7.4 baseline: flag 8.0+ syntax and removed functions.</description>
+
+    <file>apps</file>
+    <file>core</file>
+
+    <exclude-pattern>*/core/extend/*</exclude-pattern>
+    <exclude-pattern>*/core/basic/Kernel.php</exclude-pattern>
+
+    <arg name="extensions" value="php"/>
+    <arg name="colors"/>
+    <arg value="p"/>
+
+    <config name="testVersion" value="7.4-"/>
+    <config name="ignore_warnings_on_exit" value="1"/>
+
+    <!--
+        NewTrimCharactersDefault flags every trim()/ltrim()/rtrim() that omits
+        the character mask, because PHP 8.6 added form feed to the default.
+        Fixing that means editing call sites across apps/ and core/. Syntax
+        introduced after 7.4 and removed functions stay enabled.
+    -->
+    <rule ref="PHPCompatibility">
+        <exclude name="PHPCompatibility.ParameterValues.NewTrimCharactersDefault"/>
+    </rule>
+</ruleset>

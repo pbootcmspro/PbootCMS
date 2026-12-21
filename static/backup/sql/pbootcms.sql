@@ -86,7 +86,7 @@ CREATE TABLE `ay_config` (
   `description` varchar(30) NOT NULL COMMENT '描述文本',
   PRIMARY KEY (`id`),
   KEY `ay_config_name` (`name`)
-) ENGINE=MyISAM AUTO_INCREMENT=45 DEFAULT CHARSET=utf8;
+) ENGINE=MyISAM AUTO_INCREMENT=47 DEFAULT CHARSET=utf8;
 
 --
 -- 转存表中的数据 `ay_config`
@@ -137,7 +137,8 @@ INSERT INTO `ay_config` (`id`,`name`,`value`,`type`,`sorting`,`description`) VAL
 ('42','ip_allow','','2','255','IP白名单'),
 ('43','url_index_404','0','2','255','跳转404'),
 ('44','tpl_html_cache','1','1','255','动态缓存开关'),
-('45','tpl_html_cache_time','900000000000','2','255','缓存有效期(秒)');
+('45','tpl_html_cache_time','900000000000','2','255','缓存有效期(秒)'),
+('46','schema_version','3.3.0','2','255','数据库结构版本');
 
 -- --------------------------------------------------------
 
@@ -1063,7 +1064,7 @@ CREATE TABLE `ay_menu` (
   `mcode` varchar(20) NOT NULL COMMENT '菜单编码',
   `pcode` varchar(20) NOT NULL COMMENT '上级菜单',
   `name` varchar(50) NOT NULL COMMENT '菜单名称',
-  `url` varchar(100) NOT NULL COMMENT '菜单地址',
+  `url` varchar(255) NOT NULL COMMENT '菜单地址',
   `sorting` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '菜单排序',
   `status` char(1) NOT NULL DEFAULT '1' COMMENT '是否启用',
   `shortcut` char(1) NOT NULL DEFAULT '0' COMMENT '桌面图标',
@@ -1083,19 +1084,19 @@ CREATE TABLE `ay_menu` (
 --
 
 INSERT INTO `ay_menu` (`id`,`mcode`,`pcode`,`name`,`url`,`sorting`,`status`,`shortcut`,`ico`,`create_user`,`update_user`,`create_time`,`update_time`) VALUES
-('1','M101','0','系统管理','/admin/M101/index','900','1','0','fa-cog','admin','admin','0000-00-00 00:00:00','2018-04-30 14:52:57'),
-('2','M102','M101','数据区域','/admin/Area/index','901','1','1','fa-sitemap','admin','admin','0000-00-00 00:00:00','2018-04-30 14:54:23'),
-('3','M103','M101','系统菜单','/admin/Menu/index','902','0','0','fa-bars','admin','admin','0000-00-00 00:00:00','2018-04-30 14:54:35'),
-('4','M104','M101','系统角色','/admin/Role/index','903','1','1','fa-hand-stop-o','admin','admin','0000-00-00 00:00:00','2018-04-30 14:54:43'),
-('5','M105','M101','系统用户','/admin/User/index','904','1','1','fa-users','admin','admin','0000-00-00 00:00:00','2018-04-30 14:54:51'),
-('6','M106','M101','系统日志','/admin/Syslog/index','905','1','1','fa-history','admin','admin','0000-00-00 00:00:00','2018-04-30 14:55:00'),
-('7','M107','M101','类型管理','/admin/Type/index','906','0','0','fa-tags','admin','admin','0000-00-00 00:00:00','2018-04-30 14:55:13'),
-('8','M108','M101','数据库管理','/admin/Database/index','907','1','1','fa-database','admin','admin','0000-00-00 00:00:00','2018-04-30 14:55:24'),
-('9','M109','M101','服务器信息','/admin/Site/server','908','1','1','fa-info-circle','admin','admin','0000-00-00 00:00:00','2018-04-30 14:55:34'),
-('10','M1101', 'M101', '图片清理', '/admin/ImageExt/index', '909', '1', '1', 'fa-trash', 'admin', 'admin', '0000-00-00 00:00:00', '2022-09-19 13:44:59'),
+('1','M101','0','系统管理','/admin/M101/index','900','1','0','fa-cog','admin','admin','2018-04-30 14:52:57','2018-04-30 14:52:57'),
+('2','M102','M101','数据区域','/admin/Area/index','901','1','1','fa-sitemap','admin','admin','2018-04-30 14:54:23','2018-04-30 14:54:23'),
+('3','M103','M101','系统菜单','/admin/Menu/index','902','0','0','fa-bars','admin','admin','2018-04-30 14:54:35','2018-04-30 14:54:35'),
+('4','M104','M101','系统角色','/admin/Role/index','903','1','1','fa-hand-stop-o','admin','admin','2018-04-30 14:54:43','2018-04-30 14:54:43'),
+('5','M105','M101','系统用户','/admin/User/index','904','1','1','fa-users','admin','admin','2018-04-30 14:54:51','2018-04-30 14:54:51'),
+('6','M106','M101','系统日志','/admin/Syslog/index','905','1','1','fa-history','admin','admin','2018-04-30 14:55:00','2018-04-30 14:55:00'),
+('7','M107','M101','类型管理','/admin/Type/index','906','0','0','fa-tags','admin','admin','2018-04-30 14:55:13','2018-04-30 14:55:13'),
+('8','M108','M101','数据库管理','/admin/Database/index','907','1','1','fa-database','admin','admin','2018-04-30 14:55:24','2018-04-30 14:55:24'),
+('9','M109','M101','服务器信息','/admin/Site/server','908','1','1','fa-info-circle','admin','admin','2018-04-30 14:55:34','2018-04-30 14:55:34'),
+('10','M1101', 'M101', '图片清理', '/admin/ImageExt/index', '909', '1', '1', 'fa-trash', 'admin', 'admin', '2022-09-19 13:44:59', '2022-09-19 13:44:59'),
 ('11','M110','0','基础内容','/admin/M110/index','300','1','0','fa-sliders','admin','admin','2017-11-28 11:13:05','2018-04-30 14:48:29'),
-('12','M111','M110','站点信息','/admin/Site/index','301','1','1','fa-cog','admin','admin','0000-00-00 00:00:00','2018-04-07 18:45:57'),
-('13','M112','M110','公司信息','/admin/Company/index','302','1','1','fa-copyright','admin','admin','0000-00-00 00:00:00','2018-04-07 18:46:09'),
+('12','M111','M110','站点信息','/admin/Site/index','301','1','1','fa-cog','admin','admin','2018-04-07 18:45:57','2018-04-07 18:45:57'),
+('13','M112','M110','公司信息','/admin/Company/index','302','1','1','fa-copyright','admin','admin','2018-04-07 18:46:09','2018-04-07 18:46:09'),
 ('29','M129','M110','内容栏目','/admin/ContentSort/index','303','1','1','fa-bars','admin','admin','2017-12-26 10:42:40','2018-04-07 18:46:25'),
 ('30','M130','0','文章内容','/admin/M130/index','400','1','0','fa-file-text-o','admin','admin','2017-12-26 10:45:36','2018-04-30 14:49:47'),
 ('31','M131','M130','单页内容','/admin/Single/index','401','0','0','fa-file-o','admin','admin','2017-12-26 10:46:35','2018-04-07 18:46:35'),
@@ -1348,7 +1349,7 @@ DROP TABLE IF EXISTS `ay_role_level`;
 CREATE TABLE `ay_role_level` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT '编号',
   `rcode` varchar(20) NOT NULL COMMENT '角色编码',
-  `level` varchar(50) NOT NULL COMMENT '权限地址',
+  `level` varchar(255) NOT NULL COMMENT '权限地址',
   PRIMARY KEY (`id`),
   KEY `ay_role_level_rcode` (`rcode`)
 ) ENGINE=MyISAM AUTO_INCREMENT=216 DEFAULT CHARSET=utf8;

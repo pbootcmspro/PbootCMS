@@ -22,7 +22,7 @@ if (! class_exists('ImagickSecurityPayloads', false)) {
     require dirname(__DIR__) . '/fixtures/security/ImagickSecurityPayloads.php';
 }
 
-exit(TestAssert::runSuite(function () {
+return TestAssert::runSuite(function () {
     $cleanup = function () {
         unset(
             $GLOBALS['__test_imagick_query_formats'],
@@ -479,4 +479,4 @@ exit(TestAssert::runSuite(function () {
     );
 
     $cleanup();
-}));
+});

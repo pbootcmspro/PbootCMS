@@ -18,10 +18,10 @@ require dirname(__DIR__) . '/support/Assert.php';
 
 if (! function_exists('imagecreatetruecolor') || ! function_exists('imagepng')) {
     echo "SKIP: GD PNG unavailable\n";
-    exit(0);
+    return 0;
 }
 
-exit(TestAssert::runSuite(function () {
+return TestAssert::runSuite(function () {
     TestAssert::false(
         function_exists('gd_free_image'),
         'standalone entry must not require gd_free_image'
@@ -47,4 +47,4 @@ exit(TestAssert::runSuite(function () {
         'Deprecated text: NO (OK)',
         'qrcode entry reports no Deprecated text'
     );
-}));
+});

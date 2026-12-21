@@ -10,7 +10,7 @@ declare(strict_types=1);
  *  1. 路由与非路由兜底必须同时存在，否则伪静态可用而兼容模式 404
  *  2. 开关判定必须早于 header()，否则关闭时会输出 text/plain 的 404 页面
  *  3. 后台 tab 标题与面板数量必须一一对应，layui 按下标配对
- *  4. 实现不得落在在线升级会过滤的目录，且必须兼容 PHP 7.0
+ *  4. 实现不得落在在线升级会过滤的目录，且不得使用 PHP 8.0+ 语法
  */
 
 if (! defined('TEST_ROOT')) {
@@ -127,16 +127,12 @@ return TestAssert::runSuite(function () {
         }
     }
 
-    echo "=== PHP 7.0 语法兼容 ===\n";
+    echo "=== 不得使用 PHP 8.0+ 语法 ===\n";
 
     $forbidden = array(
-        '箭头函数' => '/[^\w$>]fn\s*\([^)]*\)\s*=>/',
-        '空合并赋值' => '/\?\?=/',
         'match表达式' => '/[^\w$>]match\s*\(/',
         '可空链调用' => '/\?->/',
         '注解语法' => '/(^|\s)#\[/m',
-        '数组展开' => '/\[\s*\.\.\.\$/',
-        '类型化属性' => '/(public|protected|private)\s+\??(int|float|string|bool|array|iterable|object|self|static)\s+\$/',
         '联合返回类型' => '/function\s+\w+\s*\([^)]*\)\s*:\s*\??\w+\s*\|/'
     );
     $scan = array(

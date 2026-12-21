@@ -105,7 +105,7 @@ class ConfigModel extends Model
             );
         }
 
-        path_delete(RUN_PATH . '/config');
+        purge_runtime_cache(RUN_PATH, 'config');
         return array(
             'ok' => true,
             'added' => true,

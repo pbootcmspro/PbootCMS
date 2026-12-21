@@ -190,7 +190,7 @@ function path_delete($path, $delDir = false, $exFile = array())
  * @param string $runPath
  *            运行目录（如 RUN_PATH）
  * @param string $mode
- *            all=含 cache；sys=仅系统缓存（complile/config/upgrade）
+ *            all=含 cache；sys=仅系统缓存（complile/config/upgrade）；config=仅配置缓存；cache=仅页面缓存；未知值按 sys
  * @param mixed $delall
  *            为真时 path_delete 整个 $runPath（含 image）
  * @return bool
@@ -200,15 +200,15 @@ function purge_runtime_cache($runPath, $mode = 'all', $delall = false)
     if ($delall) {
         return path_delete($runPath);
     }
-    // 白名单：明确不包含 image / session / data，避免误删缩略图与会话
-    $dirs = array(
-        'complile',
-        'config',
-        'upgrade'
+    // 模式白名单：明确不包含 image / session / data / archive，避免误删缩略图、会话、访问计数与锁文件
+    $modes = array(
+        'all' => array('cache', 'complile', 'config', 'upgrade'),
+        'sys' => array('complile', 'config', 'upgrade'),
+        'config' => array('config'),
+        'cache' => array('cache')
     );
-    if ($mode === 'all') {
-        array_unshift($dirs, 'cache');
-    }
+    // 未知模式沿用旧行为按 sys 清理：多清比漏清安全
+    $dirs = isset($modes[$mode]) ? $modes[$mode] : $modes['sys'];
     $rs = true;
     foreach ($dirs as $dir) {
         if (! path_delete($runPath . '/' . $dir)) {
@@ -493,6 +493,7 @@ function gd_load_image($path, $type)
                 if (! gd_supports_avif()) {
                     return array(false, '服务器不支持AVIF图片处理！');
                 }
+                // phpcs:ignore PHPCompatibility.FunctionUse.NewFunctions -- gd_supports_avif() guard
                 $img = @imagecreatefromavif($path);
                 break;
             }
@@ -522,6 +523,7 @@ function gd_save_image($img, $path, $type, $quality = 90)
                 return @imagewebp($img, $path, $quality);
             }
             if ($type == image_type_avif() && gd_supports_avif()) {
+                // phpcs:ignore PHPCompatibility.FunctionUse.NewFunctions -- gd_supports_avif() guard
                 return @imageavif($img, $path, $quality);
             }
             return false;
@@ -556,6 +558,7 @@ function gd_webp_gd_available()
 // AVIF 图片类型常量（PHP 8.1+ 自带 IMAGETYPE_AVIF）
 function image_type_avif()
 {
+    // phpcs:ignore PHPCompatibility.Constants.NewConstants -- defined() fallback
     return defined('IMAGETYPE_AVIF') ? IMAGETYPE_AVIF : 19;
 }
 
@@ -885,7 +888,7 @@ function imagick_security_probe_persist(array $data)
         ));
     }
     if ($ok) {
-        path_delete(RUN_PATH . '/config');
+        purge_runtime_cache(RUN_PATH, 'config');
         if (function_exists('cache_config')) {
             cache_config(true);
         }
@@ -1322,12 +1325,14 @@ function imagick_imagetype_to_format($type)
     if ((int) $type === image_type_webp()) {
         return 'WEBP';
     }
+    // phpcs:ignore PHPCompatibility.Constants.NewConstants -- defined() guard
     if (defined('IMAGETYPE_AVIF') && $type === IMAGETYPE_AVIF) {
         return 'AVIF';
     }
     if (defined('IMAGETYPE_HEIC') && $type === IMAGETYPE_HEIC) {
         return 'HEIC';
     }
+    // phpcs:ignore PHPCompatibility.Constants.NewConstants -- defined() guard
     if (defined('IMAGETYPE_HEIF') && $type === IMAGETYPE_HEIF) {
         return 'HEIF';
     }
@@ -2541,6 +2546,7 @@ function image_create_from_file($path, $type)
                 return gd_supports_webp() ? @imagecreatefromwebp($path) : false;
             }
             if ($type == image_type_avif()) {
+                // phpcs:ignore PHPCompatibility.FunctionUse.NewFunctions -- gd_supports_avif() guard
                 return gd_supports_avif() ? @imagecreatefromavif($path) : false;
             }
             return false;
@@ -2565,6 +2571,7 @@ function image_save_to_file($img, $path, $type, $img_quality = 90)
                 return gd_supports_webp() ? imagewebp($img, $path, $img_quality) : false;
             }
             if ($type == image_type_avif()) {
+                // phpcs:ignore PHPCompatibility.FunctionUse.NewFunctions -- gd_supports_avif() guard
                 return gd_supports_avif() ? imageavif($img, $path, $img_quality) : false;
             }
             return imagejpeg($img, $path, $img_quality);

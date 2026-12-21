@@ -17,7 +17,7 @@ if (! class_exists('ConfigStub', false)) {
     require dirname(__DIR__) . '/support/ConfigStub.php';
 }
 
-exit(TestAssert::runSuite(function () {
+return TestAssert::runSuite(function () {
     $cleanup = function () {
         unset(
             $GLOBALS['__test_imagick_probe'],
@@ -325,4 +325,4 @@ exit(TestAssert::runSuite(function () {
     TestAssert::same('gd', image_backend_effective(), 'effective gd under auto');
 
     $cleanup();
-}));
+});

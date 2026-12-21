@@ -41,7 +41,7 @@ class WxWebAuth
             // 在系统调取微信授权时，先检查是否已经缓存并且有效，如果无效则试着刷新，如果刷新失败则重新授权获取
             if (($token = session('weixin_web_access_token')) && ($openid = session('weixin_web_openid')) && $this->checkAccessToken($token, $openid)) { // 未过期,直接获取
                 $wx_user = $this->getAuthUserInfo($token, $openid);
-            } elseif (! ! $refresh_token = session('auth_refresh_token') && $result = $this->refreshAccessToken($refresh_token)) { // 刷新后获取
+            } elseif (($refresh_token = session('weixin_web_refresh_token')) && ($result = $this->refreshAccessToken($refresh_token))) { // 刷新后获取
                 $wx_user = $this->getAuthUserInfo($result->access_token, $result->openid);
             } else { // 重新授权
                 $this->redirectWebAuth(get_current_url());

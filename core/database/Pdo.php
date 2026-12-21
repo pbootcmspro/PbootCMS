@@ -24,6 +24,9 @@ class Pdo implements Builder
     /** @var int 软失败作用域嵌套深度；错误标记保留到最外层退出才清 */
     protected static $failSoftDepth = 0;
 
+    /** @var string 软失败窗口内第一条驱动错误原文，只用于写日志 */
+    protected static $failSoftMessage = '';
+
     protected $master;
 
     protected $slave;
@@ -58,6 +61,7 @@ class Pdo implements Builder
         if ($enabled) {
             if (self::$failSoftDepth === 0) {
                 self::$failSoftError = false;
+                self::$failSoftMessage = '';
             }
             self::$failSoftDepth ++;
             self::$failSoft = true;
@@ -69,6 +73,7 @@ class Pdo implements Builder
         if (self::$failSoftDepth === 0) {
             self::$failSoft = false;
             self::$failSoftError = false;
+            self::$failSoftMessage = '';
         }
     }
 
@@ -76,6 +81,19 @@ class Pdo implements Builder
     public static function hadFailSoftError()
     {
         return self::$failSoftError;
+    }
+
+    public static function failSoftMessage()
+    {
+        return self::$failSoftMessage;
+    }
+
+    private static function failSoftFail($message)
+    {
+        self::$failSoftError = true;
+        if (self::$failSoftMessage === '') {
+            self::$failSoftMessage = (string) $message;
+        }
     }
 
     // 连接数据库，接受数据库连接参数，返回数据库连接对象
@@ -164,16 +182,29 @@ class Pdo implements Builder
     public function commitTransaction()
     {
         if ($this->begin) {
-            $ok = $this->master->commit();
+            // pdo_mysql 执行 DDL 会隐式提交，此时 PHP 8 的 commit() 抛异常
+            $ok = $this->master->inTransaction() ? $this->master->commit() : true;
             $this->begin = false;
             // 非 failSoft：保持历史行为，不因 commit 失败改返回值（调用方历来不检查）；
             // 仅 failSoft 返回 false，供 VisitsCounter 等把增量退回本地待刷。
             if (! $ok && self::$failSoft) {
-                self::$failSoftError = true;
+                $errs = $this->master->errorInfo();
+                self::failSoftFail(isset($errs[2]) ? $errs[2] : 'commit failed');
                 return false;
             }
         }
         return true;
+    }
+
+    // 回滚事务
+    public function rollbackTransaction()
+    {
+        if ($this->begin) {
+            if ($this->master->inTransaction()) {
+                $this->master->rollBack();
+            }
+            $this->begin = false;
+        }
     }
 
     // 执行SQL语句,接受完整SQL语句，返回结果集对象
@@ -412,13 +443,15 @@ class Pdo implements Builder
             $err = '';
         }
 
-        // 如果是事务模式，发生错误，则回滚
-        if ($this->begin && $this->$conn->inTransaction()) {
-            $this->$conn->rollBack();
+        // 事务在主库上，从库出错也回滚主库，避免析构时提交写了一半的数据
+        if ($this->begin) {
+            if ($this->master->inTransaction()) {
+                $this->master->rollBack();
+            }
             $this->begin = false;
         }
         if (self::$failSoft) {
-            self::$failSoftError = true;
+            self::failSoftFail($raw);
             return;
         }
         // 详情只入日志；非调试模式对外仅给通用文案，避免暴露表名/列名/约束名

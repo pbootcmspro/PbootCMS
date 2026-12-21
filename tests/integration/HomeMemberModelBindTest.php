@@ -319,7 +319,7 @@ return TestAssert::runSuite(function () {
 
     $mysqli = db_boot_mysqli_or_null();
     if ($mysqli === null) {
-        echo "SKIP MySQLi: no reachable MySQL from config/database.php\n";
+        echo "SKIP MySQLi: MySQL from config/database.php not enabled or unreachable\n";
     } else {
         echo "NOTE MySQLi reachable but member bind cases covered on SQLite/PDO; skip mutating shared DB\n";
         $mysqli->close();

@@ -20,7 +20,7 @@ spl_autoload_register('core\\basic\\Basic::autoLoad', true, true);
 
 use core\extend\excel\SimpleXLSX;
 
-exit(TestAssert::runSuite(function () {
+return TestAssert::runSuite(function () {
     $sample = TEST_ROOT . 'fixtures/excel/simplexlsx_sample.xlsx';
 
     TestAssert::false(class_exists('core\\extend\\excel\\SimpleXLSX', false), 'reader not loaded before first use');
@@ -73,4 +73,4 @@ exit(TestAssert::runSuite(function () {
         TestAssert::contains((string) $error, $case[2], $label . ': parseError() message');
         SimpleXLSX::parseError('-');
     }
-}));
+});

@@ -9,7 +9,7 @@ declare(strict_types=1);
  * 每个场景在子进程中调用真实入口，cURL 桩记录实际请求，不连接外部服务。
  *
  * 运行：
- *   php tests/run.php --suite=integration --filter=AiRequestBehavior
+ *   vendor/bin/phpunit --testsuite integration --filter=AiRequestBehavior
  */
 
 if (! defined('TEST_ROOT')) {

@@ -10,7 +10,7 @@
  *
  * 自动化门禁集成测试（同断言）：
  *   set PBOOT_TEST_BASE_URL=http://127.0.0.1/PbootCMS-dev
- *   php tests/run.php --suite=integration --filter=UploadHtaccessHeadersHttp
+ *   vendor/bin/phpunit --testsuite integration --filter=UploadHtaccessHeadersHttp
  *
  * 无 curl 扩展时仅打印建议的 curl -I 命令并退出 0。
  */

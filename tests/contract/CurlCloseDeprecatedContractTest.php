@@ -6,13 +6,13 @@ declare(strict_types=1);
  * @suite contract
  * @covers apps/、core/ 不得直接调用 curl_close()（PHP 8.5 弃用）
  *
- * 调试模式错误掩码含 E_DEPRECATED。Basic::errorHandler 把该级别走入 error() 并 exit()，
- * 于是 httpPostJson() 与 post_indexnow() 在关闭句柄时丢掉已经取到的结果。
+ * 调试模式错误掩码含 E_DEPRECATED。Basic::errorHandler 对致命级别以外的错误只记日志、继续执行，
+ * 不再因 curl_close() 的弃用中断请求；仍禁止直接调用 curl_close()。
  * 允许保留：curl_safe_close() 内部（PHP 7 resource），以及 remote_fetch.php 在
  * curl_safe_close 尚未加载时的 function_exists 兜底。
  *
  * 运行：
- *   php tests/run.php --suite=contract --filter=CurlCloseDeprecated
+ *   vendor/bin/phpunit --testsuite contract --filter=CurlCloseDeprecated
  */
 
 if (! defined('TEST_ROOT')) {

@@ -22,7 +22,7 @@
 	                <tbody id="upfile">
 	                    {foreach $upfile(key,value)}
 	                    <tr>
-	                        <td><input type="checkbox" checked class="checkbox checkitem" lay-ignore name="list" value="[value->path]"></td>
+	                        <td><input type="checkbox" checked class="checkbox checkitem" lay-ignore name="list" value="[value->path]" {if($value->sql)}disabled title="数据库脚本必须更新"{/if}></td>
 	                        <td>[value->path]</td>
 	                        <td>[value->type]</td>
 	                        <td>[value->ltime]</td>
@@ -147,7 +147,7 @@ function check(){
    			  }else{
 	     		   var html='';
 	      		   for(var i = 0; i < data.length; i++){
-	       	        	html += '<tr><td><input type="checkbox" checked class="checkbox checkitem" lay-ignore name="list" value="'+data[i].path+'"></td><td>'+data[i].path+'</td><td>'+data[i].type+'</td><td>'+data[i].ltime+'</td><td>'+data[i].ctime+'</td><td class="up-status"></td></tr>';
+	       	        	html += '<tr><td><input type="checkbox" checked class="checkbox checkitem" lay-ignore name="list" value="'+data[i].path+'"'+(data[i].sql ? ' disabled title="数据库脚本必须更新"' : '')+'></td><td>'+data[i].path+'</td><td>'+data[i].type+'</td><td>'+data[i].ltime+'</td><td>'+data[i].ctime+'</td><td class="up-status"></td></tr>';
 	       	   	   }
 	      		   html += '<tr><td><input type="checkbox" class="checkbox" checked lay-ignore id="checkall" title="全选"></td><td colspan="5">总共检测到 '+i+' 个文件</td></tr>';
 	      		   $("#upfile").html('');
@@ -328,7 +328,7 @@ $("#upfile").on("click","#checkall", function () {
 	if($(this).prop("checked")){
 		$(".checkitem:enabled").prop("checked", true);
 	}else{
-		$(".checkitem").prop("checked", false);
+		$(".checkitem:enabled").prop("checked", false);
 	} 
 });  
    	 	  

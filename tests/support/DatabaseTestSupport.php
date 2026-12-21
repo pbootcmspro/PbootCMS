@@ -100,6 +100,7 @@ function db_reset_all_drivers()
             db_reflect_static($class, 'failSoftDepth')->setValue(null, 0);
             db_reflect_static($class, 'failSoft')->setValue(null, false);
             db_reflect_static($class, 'failSoftError')->setValue(null, false);
+            db_reflect_static($class, 'failSoftMessage')->setValue(null, '');
         } catch (ReflectionException $e) {
             // 类未加载时跳过
         }
@@ -128,6 +129,16 @@ function db_commit_sqlite()
     }
 }
 
+function db_sqlite_test_rel(string $label): string
+{
+    return '/data/db_error_mode_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $label) . '_' . getmypid() . '.db';
+}
+
+function db_pdo_sqlite_test_rel(string $label): string
+{
+    return '/data/db_error_mode_pdo_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $label) . '_' . getmypid() . '.db';
+}
+
 /**
  * 引导 sqlite3 驱动：建库、写 Config、清单例。
  *
@@ -139,7 +150,7 @@ function db_boot_sqlite(string $label = 'db_support')
         return null;
     }
 
-    $rel = '/data/db_error_mode_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $label) . '_' . getmypid() . '.db';
+    $rel = db_sqlite_test_rel($label);
     $sqlitePath = ROOT_PATH . $rel;
     if (is_file($sqlitePath)) {
         @unlink($sqlitePath);
@@ -179,7 +190,7 @@ function db_boot_pdo_sqlite(string $label = 'pdo_sqlite')
         return null;
     }
 
-    $rel = '/data/db_error_mode_pdo_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $label) . '_' . getmypid() . '.db';
+    $rel = db_pdo_sqlite_test_rel($label);
     $sqlitePath = ROOT_PATH . $rel;
     if (is_file($sqlitePath)) {
         @unlink($sqlitePath);
@@ -229,6 +240,9 @@ function db_boot_mysqli_or_null()
     if (stripos((string) $c['type'], 'mysql') === false && (string) $c['type'] !== 'mysqli') {
         // 允许 type=mysqli / pdo_mysql；连接仍用原生 mysqli 探测可达性
     }
+    if (! test_mysql_dbname_allowed($c['dbname'] ?? '')) {
+        return null;
+    }
 
     try {
         $mysqli = @new mysqli(
@@ -249,7 +263,69 @@ function db_boot_mysqli_or_null()
 }
 
 /**
- * @return array{stdout:string,stderr:string,exit_code:int}
+ * 仅允许 probe 自身拼出的确定产物：data/ 下测试库与阻塞文件、系统临时目录下的 RUN_PATH 与 error_log
+ */
+function db_probe_artifact_allowed(string $path): bool
+{
+    if ($path === '' || is_link($path)) {
+        return false;
+    }
+    $dir = realpath(dirname($path));
+    if ($dir === false) {
+        return false;
+    }
+    $name = basename($path);
+    if ($dir === realpath(ROOT_PATH . 'data')) {
+        return (bool) preg_match('/^(db_error_mode_(probe|pdo_errmode)_\d+_\d+\.db|pdo_sqlite_block_\d+)$/', $name);
+    }
+    if ($dir === realpath(sys_get_temp_dir())) {
+        return (bool) preg_match('/^(pboot_db_probe_\d+|pboot_sql_(hard|after|err)_\d+\.log)$/', $name);
+    }
+    return false;
+}
+
+function db_probe_rm_tree(string $path)
+{
+    if (is_link($path) || is_file($path)) {
+        @unlink($path);
+        return;
+    }
+    if (! is_dir($path)) {
+        return;
+    }
+    $items = scandir($path);
+    if ($items !== false) {
+        foreach ($items as $item) {
+            if ($item !== '.' && $item !== '..') {
+                db_probe_rm_tree($path . DIRECTORY_SEPARATOR . $item);
+            }
+        }
+    }
+    @rmdir($path);
+}
+
+function db_probe_cleanup(array $paths)
+{
+    foreach ($paths as $path) {
+        if (! db_probe_artifact_allowed($path)) {
+            continue;
+        }
+        db_probe_rm_tree($path);
+        if (substr($path, -3) === '.db') {
+            foreach (array('-journal', '-wal', '-shm') as $suffix) {
+                if (is_file($path . $suffix)) {
+                    @unlink($path . $suffix);
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 子进程以 PROBE_ARTIFACT=<path> 声明产物；proc_close() 后统一删除（覆盖 error()/exit 路径），
+ * 并从返回的 stdout 中剔除这些标记行。
+ *
+ * @return array{stdout:string,stderr:string,exit_code:int,artifacts:array}
  */
 function db_run_probe(string $mode, array $extraArgs = array()): array
 {
@@ -263,15 +339,26 @@ function db_run_probe(string $mode, array $extraArgs = array()): array
     $pipes = array();
     $proc = proc_open($cmd, $descriptors, $pipes);
     if (! db_proc_ok($proc)) {
-        return array('stdout' => '', 'stderr' => '', 'exit_code' => -1);
+        return array('stdout' => '', 'stderr' => '', 'exit_code' => -1, 'artifacts' => array());
     }
     $stdout = stream_get_contents($pipes[1]);
     $stderr = stream_get_contents($pipes[2]);
     fclose($pipes[1]);
     fclose($pipes[2]);
+    $exitCode = proc_close($proc);
+    $stdout = is_string($stdout) ? $stdout : '';
+
+    $artifacts = array();
+    if (preg_match_all('/^PROBE_ARTIFACT=(.+)$/m', $stdout, $m)) {
+        $artifacts = array_values(array_unique(array_map('trim', $m[1])));
+        db_probe_cleanup($artifacts);
+        $stdout = (string) preg_replace('/^PROBE_ARTIFACT=.*(\r?\n)?/m', '', $stdout);
+    }
+
     return array(
-        'stdout' => is_string($stdout) ? $stdout : '',
+        'stdout' => $stdout,
         'stderr' => is_string($stderr) ? $stderr : '',
-        'exit_code' => proc_close($proc)
+        'exit_code' => $exitCode,
+        'artifacts' => $artifacts
     );
 }

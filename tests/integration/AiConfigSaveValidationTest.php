@@ -9,7 +9,7 @@ declare(strict_types=1);
  * 子进程运行真实控制器，SQLite / pdo_sqlite 必跑，MySQL 在 config/database.php 可连时跑临时表。
  *
  * 运行：
- *   php tests/run.php --suite=integration --filter=AiConfigSaveValidation
+ *   vendor/bin/phpunit --testsuite integration --filter=AiConfigSaveValidation
  */
 
 if (! defined('TEST_ROOT')) {
@@ -46,24 +46,32 @@ function ai_save_mysql_target()
     }
     $cfg = require ROOT_PATH . 'config/database.php';
     $c = isset($cfg['database']) ? $cfg['database'] : array();
-    if (! isset($c['type']) || stripos((string) $c['type'], 'mysql') === false) {
+    if (! isset($c['type']) || stripos((string) $c['type'], 'mysql') === false || empty($c['dbname'])) {
+        return null;
+    }
+    if (! test_mysql_dbname_allowed($c['dbname'])) {
         return null;
     }
     $host = isset($c['host']) ? $c['host'] : '127.0.0.1';
     $port = (int) (isset($c['port']) ? $c['port'] : 3306);
+    // 很多环境只允许建与测试库同前缀的库，故从配置的库名派生；随机后缀避免撞上残留库（容器内 pid 固定），超出 MySQL 64 字符上限时截短前缀
+    // shortcut: 进程被强杀时 <dbname>_ai<随机串> 会残留，需手工删除
+    $suffix = '_ai' . bin2hex(random_bytes(4));
+    $db = substr((string) $c['dbname'], 0, 64 - strlen($suffix)) . $suffix;
     try {
         $conn = @new mysqli($host, $c['user'], $c['passwd'], '', $port);
+        if ($conn->connect_errno) {
+            return null;
+        }
+        // 不用 IF NOT EXISTS：结束时整库删除，只能删本次新建的库，已存在就 SKIP
+        $created = $conn->query('CREATE DATABASE `' . $db . '`');
+        $conn->close();
     } catch (Throwable $e) {
         return null;
     }
-    if ($conn->connect_errno) {
+    if (! $created) {
         return null;
     }
-    $db = 'pboot_ai_save_' . getmypid();
-    if (! $conn->query('CREATE DATABASE `' . $db . '`')) {
-        return null;
-    }
-    $conn->close();
     return array('host' => $host, 'user' => $c['user'], 'passwd' => $c['passwd'], 'port' => $port, 'dbname' => $db);
 }
 
@@ -91,7 +99,7 @@ return TestAssert::runSuite(function () {
     if ($mysql) {
         $drivers[] = array('mysqli', $mysql);
     } else {
-        echo "SKIP: MySQL 不可用，仅验证 SQLite 驱动\n";
+        echo "SKIP: MySQL 不可用或无法新建临时库，仅验证 SQLite 驱动\n";
     }
     if (! $drivers) {
         echo "SKIP: no database driver\n";

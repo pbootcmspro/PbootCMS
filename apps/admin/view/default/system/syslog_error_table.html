@@ -1,0 +1,33 @@
+<table class="layui-table">
+	<thead>
+		<tr>
+			<th>首次出现</th>
+			<th>编号</th>
+			<th>级别</th>
+			<th>位置</th>
+			<th>消息</th>
+			<th>调用栈</th>
+		</tr>
+	</thead>
+	<tbody>
+		{foreach $text_logs(key,value,num)}
+		<tr>
+			<td>[value->time]</td>
+			<td style="font-family:monospace;word-break:break-all;">[value->id]</td>
+			<td>[value->level]</td>
+			<td style="word-break:break-all;">[value->location]</td>
+			<td style="word-break:break-all;">[value->message]</td>
+			<td>
+				{if($value->has_trace)}
+				<details>
+					<summary>展开</summary>
+					<div style="white-space:pre-wrap;word-break:break-all;">[value->trace]</div>
+				</details>
+				{else}
+				-
+				{/if}
+			</td>
+		</tr>
+		{/foreach}
+	</tbody>
+</table>

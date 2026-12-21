@@ -21,6 +21,7 @@ class Check
         }
 
         // 判断自动转换状态
+        // phpcs:ignore PHPCompatibility.FunctionUse.RemovedFunctions -- PHP_VERSION < 7.0 guard
         if (PHP_VERSION < '7.0' && function_exists("get_magic_quotes_gpc") && get_magic_quotes_gpc()) {
             error('您的服务器环境PHP.ini中magic_quotes_gpc配置为On状态，会导致数据存储异常，请设置为Off状态或切换为更高版本PHP。');
         }
@@ -67,8 +68,8 @@ class Check
     // 检查PHP版本
     public static function checkPHP()
     {
-        if (version_compare(phpversion(),'7.0.0','<')) {
-            error('您服务器的PHP版本太低，本程序要求版本不小于 7.0');
+        if (PHP_VERSION_ID < 70400) {
+            error('您服务器的PHP版本太低，本程序要求版本不小于 7.4');
         }
     }
 

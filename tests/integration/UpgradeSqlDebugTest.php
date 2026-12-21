@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * @suite integration
  * @covers core/basic/Model.php insertGetId PHP 8.4+ 隐式 nullable
- * @covers UpgradeController::upsql() debug 下 Model 加载与 SQL 执行路径
+ * @covers SchemaModel::execute() debug 下 Model 加载与 SQL 执行路径
  */
 
 if (! defined('TEST_ROOT')) {
@@ -80,14 +80,14 @@ return TestAssert::runSuite(function () {
 
     $ddl = upgrade_sql_model_probe('upsql_ddl');
     TestAssert::same(0, $ddl['exit_code'], 'upsql_ddl probe exit 0');
-    TestAssert::contains($ddl['stdout'], 'UPSQL_DDL_OK', 'CREATE/ALTER 影响行数为 0 时 upsql() 仍返回 true');
+    TestAssert::contains($ddl['stdout'], 'UPSQL_DDL_OK', 'CREATE/ALTER 影响行数为 0 时仍算成功并写入账本');
     TestAssert::notContains($ddl['stdout'], 'UNKNOW:', 'upsql_ddl probe no fatal error page');
 
     echo "=== upsql() 检出失败语句并返回 false，不 error()+exit（#204）===\n";
 
     $fail = upgrade_sql_model_probe('upsql_fail');
     TestAssert::same(0, $fail['exit_code'], 'upsql_fail probe exit 0');
-    TestAssert::contains($fail['stdout'], 'UPSQL_FAIL_DETECTED', 'upsql() 遇失败语句返回 false');
+    TestAssert::contains($fail['stdout'], 'UPSQL_FAIL_DETECTED', '遇失败语句停在该条、带驱动错误且不写账本');
     TestAssert::notContains($fail['stdout'], 'UNKNOW:', 'upsql_fail probe no error()+exit 错误页');
     TestAssert::notContains($fail['stdout'], 'UPSQL_FAIL_BAD', 'upsql() 未把失败当成功');
 

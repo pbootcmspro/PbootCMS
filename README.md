@@ -72,9 +72,9 @@
 
 发布的源码默认采用sqlite数据库，放入PHP空间即可直接使用。PHP版本要求：最低7.4，推荐8.4，已支持至8.5。
 
-其中最低版本要求适用于新安装及全包升级；使用后台在线升级的存量站点不受影响，仍可继续运行于原有PHP版本。
+V3.3.0 起，后台在线升级同样要求 PHP 7.4 及以上，低于 7.4 的站点请先升级 PHP。
 
-如果需要启用Mysql版本，请导入目录下数据库文件/static/backup/sql/pbootcms.sql，并修改config/database数据库连接文件信息。服务器没有 sqlite3 或 pdo_sqlite 扩展时，按此方式手工配置 MySQL。
+如果需要启用Mysql版本（最低 5.7，推荐 8.4 LTS；需要 mysqli 或 pdo_mysql 扩展），请导入目录下数据库文件/static/backup/sql/pbootcms.sql，并修改config/database数据库连接文件信息。服务器没有 sqlite3 或 pdo_sqlite 扩展时，按此方式手工配置 MySQL。
 
 系统后台默认访问路径：http://ip/admin.php   账号：admin   密码：123456，
 

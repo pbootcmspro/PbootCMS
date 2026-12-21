@@ -120,7 +120,7 @@ class ConfigController extends Controller
             }
 
             $this->log('修改参数配置成功！');
-            path_delete(RUN_PATH . '/config'); // 清理缓存的配置文件
+            purge_runtime_cache(RUN_PATH, 'config'); // 清理缓存的配置文件
             
             // IndexNow：根目录写密钥文件；密钥未变且仍填了本站地址时同步写入该文件
             if (post('submit') == 'indexnow' && ! ! $indexnow_key = post('indexnow_key')) {
@@ -397,6 +397,10 @@ class ConfigController extends Controller
     // 修改数据库配置
     private function modDbConfig($key)
     {
+        // 数据库结构版本只由升级脚本执行器写入
+        if ($key == 'schema_version') {
+            return;
+        }
         $value = post($key);
 
         // 动态缓存开关仅允许 0/1

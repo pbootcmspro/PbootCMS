@@ -79,12 +79,6 @@ class FormModel extends Model
         // 删除可能存在的菜单
         if (! ! $rs = parent::table('ay_menu')->like('url', '/Form/index/fcode/' . $form->fcode . '/action/showdata')->find()) {
             parent::table('ay_menu')->where("mcode='" . $rs->mcode . "'")->delete();
-            $menu = session('menu_tree');
-            foreach ($menu as $key => $value) {
-                if (! ! $delkey = result_value_search($rs->mcode, $menu[$key]->son, 'mcode')) {
-                    unset($menu[$key]->son[$delkey]);
-                }
-            }
         }
         $result = parent::table('ay_form')->where("id=$id")->delete(); // 删除表单
         return $result;
@@ -188,21 +182,10 @@ class FormModel extends Model
             ->where("id=$id")
             ->find();
         
-        $menus = session('menu_tree');
-        
         // 判断是否已经在菜单中
         if (! ! $menu = parent::table('ay_menu')->like('url', '/Form/index/fcode/' . $form->fcode . '/action/showdata')->find()) {
             if ($form->form_name != $menu->name) {
-                // 更新缓存菜单
                 parent::table('ay_menu')->where('mcode="' . $menu->mcode . '"')->update(['name' => $form->form_name]);
-                foreach ($menus as $key => $value) {
-                    if ($value->mcode == 'M157') {
-                        if (($skey = result_value_search($menu->mcode, $menus[$key]->son, 'mcode')) !== false) {
-                            $menus[$key]->son[$skey]->name = $form->form_name;
-                        }
-                        break;
-                    }
-                }
             }
             return false;
         }
@@ -223,16 +206,6 @@ class FormModel extends Model
             'update_user' => session('username')
         );
         
-        // 加入菜单
-        foreach ($menus as $key => $value) {
-            if ($value->mcode == 'M157') {
-                // 未在缓存菜单中才执行添加
-                if (result_value_search($mcode, $menus[$key]->son, 'mcode') === false) {
-                    $menus[$key]->son[] = array_to_object($data);
-                    return parent::table('ay_menu')->autoTime()->insert($data); // 插入到数据库
-                }
-                break;
-            }
-        }
+        return parent::table('ay_menu')->autoTime()->insert($data);
     }
 }

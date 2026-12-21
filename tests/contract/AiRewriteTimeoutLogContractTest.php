@@ -7,7 +7,7 @@ declare(strict_types=1);
  * @covers AiController 续写超时、推理模型回退与日志字段
  *
  * 运行：
- *   php tests/run.php --suite=contract --filter=AiRewriteTimeoutLog
+ *   vendor/bin/phpunit --testsuite contract --filter=AiRewriteTimeoutLog
  */
 
 if (! defined('TEST_ROOT')) {

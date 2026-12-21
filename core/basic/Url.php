@@ -109,52 +109,49 @@ class Url
     // 生成前端地址
     public static function home($path, $suffix = null, $qs = null)
     {
-        if (! isset(self::$urls[md5($path . $suffix . $qs)])) {
-            $url_rule_type = Config::get('url_rule_type') ?: 3;
-            $url_rule_suffix = Config::get('url_rule_suffix') ?: '.html';
-            
-            if ($suffix === true) {
-                $suffix = $url_rule_suffix;
-            } elseif ($suffix === false) {
-                $suffix = '';
-            } else {
-                $suffix = '/';
-            }
-            
-            // 去除默认模块及控制器部分
-            $path = trim($path, '/');
-            $path = str_replace('home/Index', '', $path);
-            $path = trim($path, '/');
-            
-            if (! $path) { // 地址前缀
-                if ($url_rule_type == 1) {
-                    $link = SITE_INDEX_DIR . '/index.php/';
-                } elseif ($url_rule_type == 2) {
-                    $link = SITE_INDEX_DIR . '/';
-                } else {
-                    $link = SITE_INDEX_DIR . '/?';
-                }
-            } else {
-                switch ($url_rule_type) {
-                    case '1': // 普通模式
-                        $qs = $qs ? "?" . $qs : '';
-                        $link = SITE_INDEX_DIR . '/index.php' . '/' . $path . $suffix . $qs;
-                        break;
-                    case '2': // 伪静态模式
-                        $qs = $qs ? "?" . $qs : '';
-                        $link = SITE_INDEX_DIR . '/' . $path . $suffix . $qs;
-                        break;
-                    case '3': // 兼容模式
-                        $qs = $qs ? "&" . $qs : '';
-                        $link = SITE_INDEX_DIR . '/?' . $path . $suffix . $qs;
-                        break;
-                    default:
-                        error('地址模式设置错误,请登录后台重新设置！');
-                }
-            }
-            self::$urls[md5($path . $suffix . $qs)] = $link;
+        $url_rule_type = Config::get('url_rule_type') ?: 3;
+        $url_rule_suffix = Config::get('url_rule_suffix') ?: '.html';
+        
+        if ($suffix === true) {
+            $suffix = $url_rule_suffix;
+        } elseif ($suffix === false) {
+            $suffix = '';
+        } else {
+            $suffix = '/';
         }
-        return self::$urls[md5($path . $suffix . $qs)];
+        
+        // 去除默认模块及控制器部分
+        $path = trim($path, '/');
+        $path = str_replace('home/Index', '', $path);
+        $path = trim($path, '/');
+        
+        if (! $path) { // 地址前缀
+            if ($url_rule_type == 1) {
+                $link = SITE_INDEX_DIR . '/index.php/';
+            } elseif ($url_rule_type == 2) {
+                $link = SITE_INDEX_DIR . '/';
+            } else {
+                $link = SITE_INDEX_DIR . '/?';
+            }
+        } else {
+            switch ($url_rule_type) {
+                case '1': // 普通模式
+                    $qs = $qs ? "?" . $qs : '';
+                    $link = SITE_INDEX_DIR . '/index.php' . '/' . $path . $suffix . $qs;
+                    break;
+                case '2': // 伪静态模式
+                    $qs = $qs ? "?" . $qs : '';
+                    $link = SITE_INDEX_DIR . '/' . $path . $suffix . $qs;
+                    break;
+                case '3': // 兼容模式
+                    $qs = $qs ? "&" . $qs : '';
+                    $link = SITE_INDEX_DIR . '/?' . $path . $suffix . $qs;
+                    break;
+                default:
+                    error('地址模式设置错误,请登录后台重新设置！');
+            }
+        }
+        return $link;
     }
 
     // 向 URL 安全追加查询参数（自动选择 ? 或 &）

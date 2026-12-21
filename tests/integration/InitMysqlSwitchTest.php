@@ -8,7 +8,7 @@ declare(strict_types=1);
  *
  * 运行：
  *   set PBOOT_TEST_MYSQL_URL=mysql://root:pw@127.0.0.1:3307/pboot_init_test
- *   php tests/run.php --filter=InitMysqlSwitch
+ *   vendor/bin/phpunit --filter=InitMysqlSwitch
  *
  * 未设置时 SKIP（exit 0）。库名必须包含 test 或 init，且应为空库。
  */

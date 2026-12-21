@@ -34,8 +34,12 @@ return TestAssert::runSuite(function () {
         'check() does not path_delete upgrade dir'
     );
     TestAssert::true(
+        strpos($updateBody, "purge_runtime_cache(RUN_PATH, 'all')") !== false,
+        'update() still clears upgrade cache via purge_runtime_cache all'
+    );
+    TestAssert::false(
         strpos($updateBody, "path_delete(RUN_PATH . '/upgrade'") !== false,
-        'update() still clears upgrade cache'
+        'update() no longer path_delete upgrade dir directly'
     );
 
     echo "=== planUpgradeCache / upgradeCacheRel / syncUpgradeCache ===\n";

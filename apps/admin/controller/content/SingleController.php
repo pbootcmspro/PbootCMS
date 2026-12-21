@@ -69,6 +69,7 @@ class SingleController extends Controller
 
         if ($this->model->delSingle($id)) {
             $this->log('删除单页内容' . $id . '成功！');
+            content_after_write('delete', array($id));
             success('删除成功！', $back);
         } else {
             $this->log('删除单页内容' . $id . '失败！');
@@ -84,8 +85,6 @@ class SingleController extends Controller
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
                 error('请使用正确方式提交！', url('/admin/Single/index'));
             }
-            $url_break_char = $this->config('url_break_char') ?: '_';
-            $url_rule_sort_suffix = $this->config('url_rule_sort_suffix') ? true : false;
         }
         
         // 站长普通推送
@@ -97,15 +96,10 @@ class SingleController extends Controller
             
             $api = "http://data.zz.baidu.com/urls?site=$domain&token=$token";
             $data = $this->model->getSingle($id);
-            $data->urlname = $data->urlname ?: 'about';
             if ($data->outlink) {
                 alert_back('链接类型不允许推送！');
             }
-            if ($data->filename) {
-                $urls[] = $domain . homeurl('/home/Index/' . $data->filename, $url_rule_sort_suffix);
-            } else {
-                $urls[] = $domain . homeurl('/home/Index/' . $data->urlname . $url_break_char . $data->scode, $url_rule_sort_suffix);
-            }
+            $urls[] = $domain . $this->singleLink($data);
             $result = post_baidu($api, $urls);
             if (isset($result->error)) {
                 $this->log('百度普通收录推送失败：' . $urls[0]);
@@ -128,15 +122,10 @@ class SingleController extends Controller
             
             $api = "http://data.zz.baidu.com/urls?site=$domain&token=$token&type=daily";
             $data = $this->model->getSingle($id);
-            $data->urlname = $data->urlname ?: 'about';
             if ($data->outlink) {
                 alert_back('链接类型不允许推送！');
             }
-            if ($data->filename) {
-                $urls[] = $domain . homeurl('/home/Index/' . $data->filename, $url_rule_sort_suffix);
-            } else {
-                $urls[] = $domain . homeurl('/home/Index/' . $data->urlname . $url_break_char . $data->scode, $url_rule_sort_suffix);
-            }
+            $urls[] = $domain . $this->singleLink($data);
             $result = post_baidu($api, $urls);
             if (isset($result->error)) {
                 $this->log('百度快速收录推送失败：' . $urls[0]);
@@ -164,15 +153,10 @@ class SingleController extends Controller
                 alert_back('要推送的单页内容不存在！');
                 return;
             }
-            $data->urlname = $data->urlname ?: 'about';
             if ($data->outlink) {
                 alert_back('链接类型不允许推送！');
             }
-            if ($data->filename) {
-                $urls[] = build_indexnow_url($domain, homeurl('/home/Index/' . $data->filename, $url_rule_sort_suffix));
-            } else {
-                $urls[] = build_indexnow_url($domain, homeurl('/home/Index/' . $data->urlname . $url_break_char . $data->scode, $url_rule_sort_suffix));
-            }
+            $urls[] = build_indexnow_url($domain, $this->singleLink($data));
             $urls = filter_indexnow_urls($urls, $expected_host);
             if (! $urls) {
                 alert_back('没有可推送的本站地址！');
@@ -208,6 +192,7 @@ class SingleController extends Controller
                 error('编辑的内容已经不存在！', $listUrl);
             }
             if (admin_saved($this->model->modSingle($id, $posted[0] . "='" . $posted[1] . "',update_user='" . session('username') . "'"), true)) {
+                content_after_write('status', array($id));
                 success('修改成功！', $listUrl);
             } else {
                 error('修改失败！', $listUrl);
@@ -308,6 +293,7 @@ class SingleController extends Controller
                 }
                 
                 $this->log('修改单页内容' . $id . '成功！');
+                content_after_write('mod', array($id));
                 $msg = '修改成功！';
                 $syncHtmls = array($content);
                 if (isset($data2)) {
@@ -342,5 +328,12 @@ class SingleController extends Controller
             
             $this->display('content/single.html');
         }
+    }
+
+    // 单页前台地址，与后台单页列表预览链接一致
+    private function singleLink($data)
+    {
+        $parser = new \app\home\controller\ParserController();
+        return $parser->parserLink(1, $data->urlname, 'about', $data->scode, $data->filename);
     }
 }

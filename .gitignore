@@ -2,7 +2,11 @@
 #    folder   #
 ###############
 /runtime
+/vendor/
 tests/tmp_*
+
+# Local PHPStan config would shadow phpstan.neon.dist
+/phpstan.neon
 
 ###############
 #   AI agent  #

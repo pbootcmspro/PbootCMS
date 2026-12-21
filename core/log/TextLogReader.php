@@ -19,7 +19,8 @@ class TextLogReader
 
     private static $types = array(
         'spider' => 'log/spider',
-        'ai' => 'log/ai'
+        'ai' => 'log/ai',
+        'error' => 'log/error'
     );
 
     public static function isValidType($type)
@@ -250,10 +251,86 @@ class TextLogReader
 
     public static function parseLine($type, $line)
     {
+        if ($type === 'error') {
+            return self::parseErrorLine($line);
+        }
         if ($type === 'ai') {
             return self::parseAiLine($line);
         }
         return self::parseSpiderLine($line);
+    }
+
+    public static function parseErrorId($id)
+    {
+        if (! is_string($id) || strlen($id) !== 21) {
+            return false;
+        }
+        if (! preg_match('/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})-[0-9a-f]{6}$/D', $id, $m)) {
+            return false;
+        }
+        $year = (int) $m[1];
+        $month = (int) $m[2];
+        $day = (int) $m[3];
+        $hour = (int) $m[4];
+        $minute = (int) $m[5];
+        $second = (int) $m[6];
+        if (! self::isValidYear($year) || ! checkdate($month, $day, $year) || $hour > 23 || $minute > 59 || $second > 59) {
+            return false;
+        }
+        return array(
+            'year' => $year,
+            'month' => $month,
+            'day' => $day
+        );
+    }
+
+    public static function findErrorById($id, $baseDir = null)
+    {
+        $result = array(
+            'valid' => false,
+            'exists' => false,
+            'found' => false,
+            'row' => null,
+            'date' => null
+        );
+        $date = self::parseErrorId($id);
+        if ($date === false) {
+            return $result;
+        }
+        $result['valid'] = true;
+        $result['date'] = $date;
+        $file = self::dayFile('error', $date['year'], $date['month'], $date['day'], $baseDir);
+        if ($file === false) {
+            return $result;
+        }
+        $base = self::resolveBase('error', $baseDir);
+        $file = str_replace('\\', '/', $file);
+        if (! self::isInsideBase($file, $base)) {
+            return $result;
+        }
+        if (! is_file($file) || ! is_readable($file)) {
+            return $result;
+        }
+        $fp = @fopen($file, 'rb');
+        if (! $fp) {
+            return $result;
+        }
+        $result['exists'] = true;
+        $needle = "\t" . $id . "\t";
+        while (($line = fgets($fp)) !== false) {
+            if (strpos($line, $needle) === false) {
+                continue;
+            }
+            $line = rtrim($line, "\r\n");
+            $cols = explode("\t", $line, 3);
+            if (isset($cols[1]) && $cols[1] === $id) {
+                $result['found'] = true;
+                $result['row'] = self::parseErrorLine($line);
+                break;
+            }
+        }
+        fclose($fp);
+        return $result;
     }
 
     public static function parseLines($type, array $lines)
@@ -266,6 +343,35 @@ class TextLogReader
             $rows[] = self::parseLine($type, $line);
         }
         return $rows;
+    }
+
+    private static function parseErrorLine($line)
+    {
+        $cols = explode("\t", (string) $line, 6);
+        while (count($cols) < 6) {
+            $cols[] = '';
+        }
+        $traceRaw = $cols[5];
+        $traceTrim = trim($traceRaw);
+        $row = array(
+            'time' => self::escapeError($cols[0]),
+            'id' => self::escapeError($cols[1]),
+            'level' => self::escapeError($cols[2]),
+            'location' => self::escapeError($cols[3]),
+            'message' => self::escapeError($cols[4]),
+            'has_trace' => ($traceTrim !== '' && $traceTrim !== '-') ? 1 : 0
+        );
+        $parts = array();
+        foreach (explode(' | ', $traceRaw) as $frame) {
+            $parts[] = self::escapeError($frame);
+        }
+        $row['trace'] = implode("\n", $parts);
+        return $row;
+    }
+
+    private static function escapeError($value)
+    {
+        return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     private static function parseSpiderLine($line)

@@ -5,8 +5,9 @@
     </div>
     <div class="bd-callout bd-callout-info">
         <h4>后台访问</h4>
-        <p>系统后台默认访问路径：http://域名/admin.php  账号：admin  密码：123456</p>
-        <p>首次登录后会进入初始化设置，可以选择继续使用 SQLite，或切换到 MySQL（需要 mysqli 扩展）。切换会导入一份全新的初始数据，不会迁移当前 SQLite 中的内容；旧的 SQLite 文件会保留。</p>
+        <p>访问路径：<code>http://域名/admin.php</code></p>
+        <p>默认账号：<code>admin</code>，默认密码：<code>123456</code></p>
+        <p class="mt-2">首次登录后会进入初始化设置，可以选择继续使用 SQLite，或切换到 MySQL（需要 mysqli 扩展）。切换会导入一份全新的初始数据，不会迁移当前 SQLite 中的内容；旧的 SQLite 文件会保留。</p>
     </div>
     <div class="bd-callout bd-callout-info">
         <h4>快速入门视频</h4>
@@ -35,11 +36,46 @@
     </div>
     <div class="bd-callout bd-callout-info">
         <h4>快速部署</h4>
-        <p>系统自带完整后台以及一套响应式模板，默认采用Sqlite数据库，放入PHP环境即可直接使用，PHP版本要求最低7.4、推荐8.4，已支持至8.5（最低版本适用于新安装及全包升级，使用后台在线升级的存量站点不受影响），另外，如果您是在服务器上那么需要到官网先免费获取授权码填写到后台相应位置才能打开网站前台</p>
+        <p>系统自带完整后台以及一套响应式模板，默认采用 SQLite 数据库，放入满足下方运行环境的 PHP 空间即可直接使用。</p>
+        <p>部署在服务器上时，需要先到官网免费获取授权码，填写到后台相应位置后才能打开网站前台。</p>
+    </div>
+    <div class="bd-callout bd-callout-info">
+        <h4>运行环境</h4>
+        <table class="table table-bordered table-light">
+            <tbody>
+                <tr class="firstRow">
+                    <td>PHP</td>
+                    <td>最低 7.4，推荐 8.4，已支持至 8.5</td>
+                </tr>
+                <tr>
+                    <td>必需扩展</td>
+                    <td>gd、mbstring、curl</td>
+                </tr>
+                <tr>
+                    <td>推荐扩展</td>
+                    <td>Imagick：缩放、裁剪动画 GIF 时保留动画；GD 不支持 AVIF 时用于处理 AVIF 图片</td>
+                </tr>
+                <tr>
+                    <td>SQLite（默认）</td>
+                    <td>使用 PHP 默认启用的 sqlite3（或 pdo_sqlite）扩展，多数环境不需要单独安装</td>
+                </tr>
+                <tr>
+                    <td>MySQL（可选）</td>
+                    <td>最低 5.7，推荐 8.4 LTS；需要 mysqli（或 pdo_mysql）扩展</td>
+                </tr>
+            </tbody>
+        </table>
+        <p class="text-danger mt-2">V3.3.0 起，后台在线升级同样要求 PHP 7.4 及以上，低于 7.4 的站点请先升级 PHP 再执行在线升级。</p>
     </div>
     <div class="bd-callout bd-callout-info">
         <h4>数据库选择</h4>
-        <p>默认采用sqlite数据库，不需要做导入和配置操作，如果需要启用mysql版本，请导入数据库文件（/static/backup/sql/pbootcms.sql）并修改数据库连接文件信息（/config/database.php）。服务器没有 sqlite3 或 pdo_sqlite 扩展时，只能按此方式手工配置 MySQL。首次登录的初始化设置也可以切换到 MySQL（需要 mysqli 扩展）。不要把已经使用过的站点改回默认密码后再切换，static/backup/sql/pbootcms.sql 不会随在线升级更新。MySQL 站点确认无误后，可以手工删除 data/pbootcms.db。</p>
+        <p>默认采用 SQLite 数据库，不需要做导入和配置操作。需要使用 MySQL 时，有两种方式：</p>
+        <p><strong>方式一：首次登录时切换。</strong>在后台初始化设置中切换到 MySQL（需要 mysqli 扩展）。</p>
+        <p><strong>方式二：手工配置。</strong>导入数据库文件 <code>/static/backup/sql/pbootcms.sql</code>，并修改数据库连接文件 <code>/config/database.php</code>。服务器没有 sqlite3 或 pdo_sqlite 扩展时，只能用这种方式。</p>
+        <p class="mt-2"><strong>注意事项：</strong></p>
+        <p>1）不要把已经使用过的站点改回默认密码后再切换；</p>
+        <p>2）<code>static/backup/sql/pbootcms.sql</code> 不会随在线升级更新；</p>
+        <p>3）MySQL 站点确认无误后，可以手工删除 <code>data/pbootcms.db</code>。</p>
     </div>
     <div class="bd-callout bd-callout-info">
         <h4>在线演示</h4>

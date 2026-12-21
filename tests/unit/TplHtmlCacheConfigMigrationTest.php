@@ -7,7 +7,7 @@ declare(strict_types=1);
  * @covers ConfigModel::migrateTplHtmlCacheConfig()
  *
  * 运行：
- *   php tests/run.php --filter=TplHtmlCache
+ *   vendor/bin/phpunit --filter=TplHtmlCache
  */
 
 if (!defined('TEST_ROOT')) {

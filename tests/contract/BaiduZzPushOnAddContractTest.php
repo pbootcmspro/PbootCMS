@@ -6,7 +6,7 @@ declare(strict_types=1);
  * @suite contract
  * @covers ContentController::add 百度普通收录自动推送挂钩；手动推送超时不变
  *
- *   php tests/run.php --suite=contract --filter=BaiduZzPushOnAdd
+ *   vendor/bin/phpunit --testsuite contract --filter=BaiduZzPushOnAdd
  */
 
 if (! defined('TEST_ROOT')) {

@@ -24,6 +24,9 @@ class Sqlite implements Builder
     /** @var int 软失败作用域嵌套深度；错误标记保留到最外层退出才清 */
     protected static $failSoftDepth = 0;
 
+    /** @var string 软失败窗口内第一条驱动错误原文，只用于写日志 */
+    protected static $failSoftMessage = '';
+
     protected $master;
 
     protected $slave;
@@ -65,11 +68,20 @@ class Sqlite implements Builder
             // 非 failSoft：保持历史行为，不因 commit 失败改返回值（调用方历来不检查）；
             // 仅 failSoft 返回 false，供 VisitsCounter 等把增量退回本地待刷。
             if ($ok === false && self::$failSoft) {
-                self::$failSoftError = true;
+                self::failSoftFail($this->master->lastErrorMsg());
                 return false;
             }
         }
         return true;
+    }
+
+    // 回滚事务
+    public function rollbackTransaction()
+    {
+        if ($this->begin) {
+            @$this->master->exec('rollback;');
+            $this->begin = false;
+        }
     }
 
     // 获取单一实例，使用单一实例数据库连接类
@@ -90,6 +102,7 @@ class Sqlite implements Builder
         if ($enabled) {
             if (self::$failSoftDepth === 0) {
                 self::$failSoftError = false;
+                self::$failSoftMessage = '';
             }
             self::$failSoftDepth ++;
             self::$failSoft = true;
@@ -101,6 +114,7 @@ class Sqlite implements Builder
         if (self::$failSoftDepth === 0) {
             self::$failSoft = false;
             self::$failSoftError = false;
+            self::$failSoftMessage = '';
         }
     }
 
@@ -108,6 +122,19 @@ class Sqlite implements Builder
     public static function hadFailSoftError()
     {
         return self::$failSoftError;
+    }
+
+    public static function failSoftMessage()
+    {
+        return self::$failSoftMessage;
+    }
+
+    private static function failSoftFail($message)
+    {
+        self::$failSoftError = true;
+        if (self::$failSoftMessage === '') {
+            self::$failSoftMessage = (string) $message;
+        }
     }
 
     // 连接数据库，接受数据库连接参数，返回数据库连接对象
@@ -333,7 +360,7 @@ class Sqlite implements Builder
             $this->begin = false;
         }
         if (self::$failSoft) {
-            self::$failSoftError = true;
+            self::failSoftFail($raw);
             return;
         }
         // 详情只入日志；非调试模式对外仅给通用文案，避免暴露表名/列名/约束名

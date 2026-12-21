@@ -2,8 +2,19 @@
   
 <div class="layui-body">
 	
-	{if(![$dbsecurity]||![$session.pwsecurity])}
+	{if(![$dbsecurity]||![$session.pwsecurity]||[$schema_pending])}
 	<blockquote class="layui-elem-quote layui-text-red" id="note">
+        {if([$schema_pending])}
+		<div>
+			<i class="fa fa-info-circle" aria-hidden="true"></i>
+			数据库待更新：{$schema_pending}，程序已升级而数据库结构未跟上，请尽快执行！
+			<form method="post" action="{url./admin/Database/schema}" style="display:inline" onsubmit="return confirm('将先备份数据库，再按版本执行上述脚本，确定执行吗？');">
+				<input type="hidden" name="formcheck" value="{$formcheck}">
+				<button type="submit" class="layui-btn layui-btn-sm">立即执行</button>
+			</form>
+		</div>
+		{/if}
+
         {if(![$dbsecurity])}
 		<p>
 			<i class="fa fa-info-circle" aria-hidden="true"></i>
@@ -21,15 +32,37 @@
     {/if}
 
 	{if([$server->php_version_low])}
-	<blockquote class="layui-elem-quote" style="border-left-color:#FFB800;color:#c27c0e;">
+	<blockquote class="layui-elem-quote" id="php-hint" style="border-left-color:#FFB800;color:#c27c0e;position:relative;padding-right:40px;">
 		<p>
 			<i class="fa fa-info-circle" aria-hidden="true"></i>
-			当前 PHP 版本：{$server->php_version}，V3.3.0 起将不再支持低于 PHP 7.4 的版本，请尽快升级服务器 PHP 版本（推荐 8.4）。
+			当前 PHP 版本：{$server->php_version}，推荐升级到 PHP {$server->php_min_version}。该提示不影响网站和后台使用。
 			{if(CMSNAME=='PbootCMS')}
 			<a class="layui-btn layui-btn-sm layui-btn-warm" href="https://www.pbootcms.com/system-notice/460.html" target="_blank" rel="noopener">查看升级公告</a>
 			{/if}
 		</p>
+		<a href="javascript:;" id="php-hint-close" title="关闭" style="position:absolute;right:14px;top:50%;margin-top:-10px;color:#c27c0e;"><i class="fa fa-times" aria-hidden="true"></i></a>
 	</blockquote>
+	<script>
+	(function () {
+		var box = document.getElementById('php-hint');
+		var key = 'pboot_php_hint_closed';
+		var ver = '{$server->php_min_version}';
+		try {
+			if (window.localStorage.getItem(key) === ver) {
+				box.style.display = 'none';
+			}
+		} catch (e) {
+		}
+		document.getElementById('php-hint-close').onclick = function () {
+			box.style.display = 'none';
+			try {
+				window.localStorage.setItem(key, ver);
+			} catch (e) {
+			}
+			return false;
+		};
+	})();
+	</script>
 	{/if}
     
     <blockquote class="layui-elem-quote">

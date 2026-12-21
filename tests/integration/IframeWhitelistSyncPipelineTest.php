@@ -9,8 +9,8 @@ declare(strict_types=1);
  * @covers iframe_whitelist_sync_notice() / iframe_whitelist_sync_notice_many()
  *
  * 运行：
- *   php tests/run.php --suite=integration --filter=IframeWhitelistSync
- *   php tests/run.php --filter=Iframe
+ *   vendor/bin/phpunit --testsuite integration --filter=IframeWhitelistSync
+ *   vendor/bin/phpunit --filter=Iframe
  */
 
 if (!defined('TEST_ROOT')) {

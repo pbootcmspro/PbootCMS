@@ -21,3 +21,20 @@ require TEST_ROOT . 'fixtures/security/IframeSanitizePayloads.php';
 require TEST_ROOT . 'fixtures/security/AreaInputPayloads.php';
 require TEST_ROOT . 'fixtures/security/TitleDescPayloads.php';
 require TEST_ROOT . 'fixtures/security/StatisticalSanitizePayloads.php';
+
+/**
+ * 读 config/database.php 的 MySQL 测试会改写库中数据，只在库名含 test 或 init 的专用测试库上运行，
+ * 与 PBOOT_TEST_MYSQL_URL 的约定一致；不满足时每个进程只输出一次 SKIP 原因
+ */
+function test_mysql_dbname_allowed($dbname): bool
+{
+    static $reported = false;
+    if (preg_match('/test|init/i', (string) $dbname)) {
+        return true;
+    }
+    if (! $reported) {
+        echo "SKIP: config/database.php dbname must contain test or init to run MySQL tests\n";
+        $reported = true;
+    }
+    return false;
+}

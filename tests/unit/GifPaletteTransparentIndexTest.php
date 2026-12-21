@@ -17,7 +17,7 @@ if (! class_exists('ConfigStub', false)) {
     require dirname(__DIR__) . '/support/ConfigStub.php';
 }
 
-exit(TestAssert::runSuite(function () {
+return TestAssert::runSuite(function () {
     if (! function_exists('imagecreate')
         || ! function_exists('imagegif')
         || ! function_exists('imagecreatefromgif')
@@ -223,4 +223,4 @@ exit(TestAssert::runSuite(function () {
         }
     }
     @rmdir($tmpdir);
-}));
+});

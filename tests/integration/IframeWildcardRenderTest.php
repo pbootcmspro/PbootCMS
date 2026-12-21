@@ -7,7 +7,7 @@ declare(strict_types=1);
  * @covers filter_html_iframes() with Config content_iframe_whitelist wildcards
  *
  * 运行：
- *   php tests/run.php --suite=integration --filter=IframeWildcard
+ *   vendor/bin/phpunit --testsuite integration --filter=IframeWildcard
  */
 
 if (!defined('TEST_ROOT')) {

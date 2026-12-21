@@ -10,7 +10,7 @@ declare(strict_types=1);
  *
  * 运行：
  *   php tests/unit/StatisticalSanitizeTest.php
- *   php tests/run.php --filter=Statistical
+ *   vendor/bin/phpunit --filter=Statistical
  */
 
 if (! defined('TEST_ROOT')) {
